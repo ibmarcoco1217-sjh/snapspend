@@ -28,11 +28,9 @@
       canvas.height = size;
       const ctx = canvas.getContext('2d');
 
-      // 深空藍黑底色
       ctx.fillStyle = '#070B19';
       ctx.fillRect(0, 0, size, size);
 
-      // 背景霓虹光暈 (右上紫、左下青)
       const gPurple = ctx.createRadialGradient(140, 40, 5, 140, 40, 110);
       gPurple.addColorStop(0, 'rgba(168, 85, 247, 0.45)');
       gPurple.addColorStop(1, 'rgba(7, 11, 25, 0)');
@@ -45,7 +43,6 @@
       ctx.fillStyle = gCyan;
       ctx.fillRect(0, 0, size, size);
 
-      // 內層發光圓角框
       const grad = ctx.createLinearGradient(0, 0, size, size);
       grad.addColorStop(0, '#22D3EE');
       grad.addColorStop(1, '#A855F7');
@@ -59,7 +56,6 @@
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      // 中間霓虹閃電圖示 (象徵「秒記」)
       ctx.save();
       ctx.shadowColor = '#22D3EE';
       ctx.shadowBlur = 14;
@@ -75,12 +71,10 @@
       ctx.fill();
       ctx.restore();
 
-      // 注入 Apple Touch Icon
       const pngDataUrl = canvas.toDataURL('image/png');
       const appleLink = document.getElementById('appleTouchIcon');
       if (appleLink) appleLink.href = pngDataUrl;
 
-      // 同步更新 Manifest 內嘅 icons
       const manifest = {
         name: '秒記 SnapSpend',
         short_name: '秒記',
@@ -307,7 +301,10 @@
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <!-- Subscriptions -->
     <div class="glass rounded-2xl p-4">
-      <h2 class="text-sm font-bold text-slate-200 mb-3">每月固定訂閱及通訊 (6 項)</h2>
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="subsTitle" class="text-sm font-bold text-slate-200">每月固定訂閱及通訊</h2>
+        <button onclick="openSubModal()" class="text-xs px-2.5 py-1 rounded-lg border border-purple-400/50 text-purple-200 hover:bg-purple-500/15 transition">+ 新增</button>
+      </div>
       <div id="subsList" class="space-y-2 text-xs"></div>
     </div>
 
@@ -318,6 +315,27 @@
         <span class="text-[11px] text-slate-400">撳任何一筆即可編輯</span>
       </div>
       <div id="txList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Add Subscription Modal -->
+  <div id="subModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 w-full max-w-sm border-purple-400/40">
+      <h3 class="text-base font-bold mb-3">新增每月固定訂閱</h3>
+      <div class="space-y-2.5 text-sm">
+        <div>
+          <label class="text-xs text-slate-400">名稱</label>
+          <input id="newSubName" type="text" placeholder="例：Spotify / 健身室 / 保險" class="w-full rounded-lg px-3 py-2 mt-1" onkeydown="if(event.key==='Enter') saveNewSub()" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">每月金額 (HK$)</label>
+          <input id="newSubAmount" type="number" min="0" step="1" placeholder="例：68" class="w-full rounded-lg px-3 py-2 mt-1" onkeydown="if(event.key==='Enter') saveNewSub()" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeModal('subModal')" class="px-4 py-2 rounded-xl text-xs border border-slate-600 text-slate-300">取消</button>
+        <button onclick="saveNewSub()" class="neon-btn px-4 py-2 rounded-xl text-xs">新增</button>
+      </div>
     </div>
   </div>
 
@@ -572,6 +590,38 @@
       render();
     }
 
+    function openSubModal() {
+      document.getElementById('newSubName').value = '';
+      document.getElementById('newSubAmount').value = '';
+      document.getElementById('subModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newSubName').focus(), 50);
+    }
+
+    function saveNewSub() {
+      const name = document.getElementById('newSubName').value.trim();
+      const amt = parseFloat(document.getElementById('newSubAmount').value);
+      if (!name) { alert('請輸入訂閱名稱'); return; }
+      if (isNaN(amt) || amt < 0) { alert('請輸入有效金額'); return; }
+      state.subscriptions.push({
+        id: 'sub_' + Date.now(),
+        name,
+        amount: amt,
+        active: true
+      });
+      closeModal('subModal');
+      saveState();
+      render();
+    }
+
+    function deleteSub(id) {
+      const s = state.subscriptions.find(x => x.id === id);
+      if (!s) return;
+      if (!confirm(`確定要刪除「${s.name}」嗎？`)) return;
+      state.subscriptions = state.subscriptions.filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
     function openTransferModal() { document.getElementById('transferModal').classList.remove('hidden'); }
     function openCategoryModal() { document.getElementById('catModal').classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
@@ -739,7 +789,7 @@
         html += `
           <div class="bg-slate-900/60 rounded-xl p-3 border border-purple-500/30">
             <div class="flex justify-between text-xs mb-1.5">
-              <span class="font-semibold text-purple-200">固定訂閱及通訊 (6項)</span>
+              <span class="font-semibold text-purple-200">固定訂閱及通訊 (${state.subscriptions.filter(s => s.active).length}項)</span>
               <span class="font-bold text-purple-300">HK$${fixedTotal.toFixed(0)} (${fPct.toFixed(0)}%)</span>
             </div>
             <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
@@ -859,16 +909,20 @@
         aaBanner.classList.add('hidden');
       }
 
-      // Subscriptions
-      document.getElementById('subsList').innerHTML = state.subscriptions.map(s => `
+      // Subscriptions (Dynamic title + Add + Delete)
+      document.getElementById('subsTitle').textContent = `每月固定訂閱及通訊 (${state.subscriptions.length} 項)`;
+      document.getElementById('subsList').innerHTML = state.subscriptions.length === 0
+        ? '<div class="text-xs text-slate-400 text-center py-4">暫無固定訂閱，撳右上角「+ 新增」</div>'
+        : state.subscriptions.map(s => `
         <div class="flex items-center justify-between gap-2 bg-slate-900/60 rounded-xl px-3 py-2 border border-slate-700/40">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" ${s.active ? 'checked' : ''} onchange="toggleSub('${s.id}')" class="accent-purple-400" />
-            <span class="${s.active ? 'text-slate-100' : 'text-slate-500 line-through'}">${s.name}</span>
+          <label class="flex items-center gap-2 cursor-pointer min-w-0">
+            <input type="checkbox" ${s.active ? 'checked' : ''} onchange="toggleSub('${s.id}')" class="accent-purple-400 shrink-0" />
+            <span class="truncate ${s.active ? 'text-slate-100' : 'text-slate-500 line-through'}">${s.name}</span>
           </label>
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1.5 shrink-0">
             <span class="text-slate-400">$</span>
             <input type="number" value="${s.amount}" onchange="updateSubAmount('${s.id}', this.value)" class="w-16 text-right rounded px-1.5 py-0.5 text-xs" />
+            <button onclick="deleteSub('${s.id}')" title="刪除" class="w-6 h-6 rounded-md text-slate-400 hover:text-pink-300 hover:bg-pink-500/15 transition flex items-center justify-center text-sm leading-none">×</button>
           </div>
         </div>`).join('');
 
