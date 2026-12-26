@@ -13,14 +13,13 @@
   <!-- Favicon (Browser tab) -->
   <link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2322D3EE'/%3E%3Cstop offset='100%25' stop-color='%23A855F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='%23070B19'/%3E%3Crect x='14' y='14' width='152' height='152' rx='32' fill='none' stroke='url(%23g)' stroke-width='4' stroke-opacity='0.6'/%3E%3Cpath d='M100 38L58 98h30l-8 44 42-60H92l8-44z' fill='url(%23g)'/%3E%3C/svg%3E" />
 
-  <!-- Apple Touch Icon (將由下方 script 即時生成高畫質 PNG 注入以確保 iOS Safari 支援) -->
+  <!-- Apple Touch Icon -->
   <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="" />
 
-  <!-- Web App Manifest (Data URI 內嵌，保持單一 HTML 檔案) -->
+  <!-- Web App Manifest -->
   <link id="appManifest" rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%E7%A7%92%E8%A8%98%20SnapSpend%22%2C%22short_name%22%3A%22%E7%A7%92%E8%A8%98%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23070B19%22%2C%22theme_color%22%3A%22%23070B19%22%2C%22orientation%22%3A%22portrait%22%7D" />
 
   <script>
-    // 即時生成 180x180 深藍黑霓虹紫青風格 PNG App Icon 給 iOS Safari 使用
     (function generateAppIcons() {
       const size = 180;
       const canvas = document.createElement('canvas');
@@ -103,6 +102,7 @@
       --border: rgba(99, 102, 241, 0.25);
       --accent: #22D3EE;
       --accent-2: #A855F7;
+      --rent: #F97316;
       --danger: #EC4899;
       --text: #F8FAFC;
       --muted: #94A3B8;
@@ -176,19 +176,26 @@
         <div id="heroSafe" class="text-4xl sm:text-5xl font-black mt-1 neon-text">HK$0</div>
         <div id="heroSub" class="text-xs text-slate-300 mt-1">本月剩餘天數計算中...</div>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
         <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/50">
           <div class="text-slate-400">每月收入</div>
           <div class="flex items-center gap-1 mt-0.5">
             <span class="text-slate-400">$</span>
-            <input id="incomeInput" type="number" min="0" step="500" onchange="updateIncome(this.value)" class="w-20 text-sm font-bold rounded px-1 py-0.5 bg-transparent border-b border-slate-600 focus:border-cyan-400" />
+            <input id="incomeInput" type="number" min="0" step="500" onchange="updateIncome(this.value)" class="w-16 text-sm font-bold rounded px-1 py-0.5 bg-transparent border-b border-slate-600 focus:border-cyan-400" />
+          </div>
+        </div>
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-orange-500/40">
+          <div class="text-orange-300">每月租金 (固定)</div>
+          <div class="flex items-center gap-1 mt-0.5">
+            <span class="text-orange-400">$</span>
+            <input id="rentInput" type="number" min="0" step="100" onchange="updateRent(this.value)" class="w-16 text-sm font-bold text-orange-300 rounded px-1 py-0.5 bg-transparent border-b border-orange-500/40 focus:border-orange-400" />
           </div>
         </div>
         <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/50">
           <div class="text-slate-400">固定訂閱預扣</div>
           <div id="heroFixed" class="text-sm font-bold text-purple-300 mt-0.5">HK$0</div>
         </div>
-        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/50 col-span-2 sm:col-span-1">
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/50">
           <div class="text-slate-400">本月浮動支出</div>
           <div id="heroSpent" class="text-sm font-bold text-cyan-300 mt-0.5">HK$0</div>
         </div>
@@ -445,6 +452,7 @@
 
   <script>
     const STORAGE_KEY = 'snapspend_v1_state';
+    const RENT_COLOR = '#F97316';
     const PAY_COLORS = {
       '信用卡': '#38BDF8',
       '八達通': '#F59E0B',
@@ -455,6 +463,7 @@
 
     const defaultState = () => ({
       income: 25000,
+      rent: 8000,
       mtrPass: { remaining: 40, total: 40, daysLeft: 40 },
       categories: [
         { id: 'dining', name: '餐飲', color: '#22D3EE', keywords: ['食', '飯', '早餐', '午餐', '晚餐', '茶記', '咖啡', '飲品', '麵', '茶', '奶茶'] },
@@ -699,6 +708,13 @@
       render();
     }
 
+    function updateRent(val) {
+      const num = parseFloat(val);
+      state.rent = isNaN(num) || num < 0 ? 0 : num;
+      saveState();
+      render();
+    }
+
     function toggleSub(id) {
       const s = state.subscriptions.find(x => x.id === id);
       if (s) { s.active = !s.active; saveState(); render(); }
@@ -749,31 +765,46 @@
     }
 
     function getTotals() {
+      const rentTotal = Math.max(0, Number(state.rent) || 0);
       const fixedTotal = state.subscriptions.filter(s => s.active).reduce((sum, s) => sum + s.amount, 0);
       const expenseTx = state.transactions.filter(t => t.type === 'expense');
       const spentTotal = expenseTx.reduce((sum, t) => sum + t.amount, 0);
       const now = new Date();
       const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
       const remainingDays = Math.max(1, daysInMonth - now.getDate() + 1);
-      const remainingBudget = state.income - fixedTotal - spentTotal;
+      const totalOut = rentTotal + fixedTotal + spentTotal;
+      const remainingBudget = state.income - totalOut;
       const safePerDay = remainingBudget / remainingDays;
-      return { fixedTotal, spentTotal, remainingBudget, safePerDay, remainingDays, expenseTx };
+      return { rentTotal, fixedTotal, spentTotal, totalOut, remainingBudget, safePerDay, remainingDays, expenseTx };
     }
 
     function renderCharts() {
       const container = document.getElementById('chartContainer');
-      const { fixedTotal, spentTotal, remainingBudget, expenseTx } = getTotals();
+      const { rentTotal, fixedTotal, spentTotal, totalOut, remainingBudget, expenseTx } = getTotals();
 
       const catSums = {};
       state.categories.forEach(c => catSums[c.id] = 0);
       expenseTx.forEach(t => { catSums[t.categoryId] = (catSums[t.categoryId] || 0) + t.amount; });
 
+      const denom = Math.max(1, totalOut);
+
       if (state.activeTab === 'list') {
-        const totalOut = Math.max(1, spentTotal + fixedTotal);
+        const rPct = Math.max(0, Math.min(100, (rentTotal / denom) * 100));
         let html = '<div class="space-y-2.5">';
+        html += `
+          <div class="bg-slate-900/60 rounded-xl p-3 border border-orange-500/40">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-orange-200">租金（每月固定）</span>
+              <span class="font-bold text-orange-300">HK$${rentTotal.toFixed(0)} (${rPct.toFixed(0)}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full rounded-full" style="width:${rPct}%; background:${RENT_COLOR}"></div>
+            </div>
+          </div>`;
+
         state.categories.forEach(c => {
           const val = catSums[c.id] || 0;
-          const pct = Math.max(0, Math.min(100, (val / totalOut) * 100));
+          const pct = Math.max(0, Math.min(100, (val / denom) * 100));
           html += `
             <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700/40">
               <div class="flex justify-between text-xs mb-1.5">
@@ -785,7 +816,7 @@
               </div>
             </div>`;
         });
-        const fPct = Math.max(0, Math.min(100, (fixedTotal / totalOut) * 100));
+        const fPct = Math.max(0, Math.min(100, (fixedTotal / denom) * 100));
         html += `
           <div class="bg-slate-900/60 rounded-xl p-3 border border-purple-500/30">
             <div class="flex justify-between text-xs mb-1.5">
@@ -798,7 +829,8 @@
           </div></div>`;
         container.innerHTML = html;
       } else if (state.activeTab === 'donut') {
-        const items = state.categories.map(c => ({ label: c.name, val: catSums[c.id] || 0, color: c.color }))
+        const items = [{ label: '租金(固定)', val: rentTotal, color: RENT_COLOR }]
+          .concat(state.categories.map(c => ({ label: c.name, val: catSums[c.id] || 0, color: c.color })))
           .concat([{ label: '固定訂閱', val: fixedTotal, color: '#A855F7' }])
           .filter(x => x.val > 0);
         const total = Math.max(1, items.reduce((s, x) => s + x.val, 0));
@@ -816,16 +848,17 @@
             <svg width="200" height="200" viewBox="0 0 200 200">
               <circle cx="100" cy="100" r="${r}" fill="transparent" stroke="#1e293b" stroke-width="22" />
               ${circles}
-              <text x="100" y="96" text-anchor="middle" fill="#94a3b8" font-size="11">總支出</text>
-              <text x="100" y="116" text-anchor="middle" fill="${remainingBudget < 0 ? '#EC4899' : '#F8FAFC'}" font-size="16" font-weight="800">$${(spentTotal + fixedTotal).toFixed(0)}</text>
+              <text x="100" y="96" text-anchor="middle" fill="#94a3b8" font-size="11">總支出(含租)</text>
+              <text x="100" y="116" text-anchor="middle" fill="${remainingBudget < 0 ? '#EC4899' : '#F8FAFC'}" font-size="16" font-weight="800">$${totalOut.toFixed(0)}</text>
             </svg>
             <div class="w-full max-w-xs space-y-2">${legend || '<div class="text-xs text-slate-400">暫無支出</div>'}</div>
           </div>`;
       } else if (state.activeTab === 'bar') {
         let items = [];
         if (state.barMode === 'category') {
-          items = state.categories.map(c => ({ label: c.name, val: catSums[c.id] || 0, color: c.color }))
-            .concat([{ label: '固定訂閱', val: fixedTotal, color: '#A855F7' }]);
+          items = [{ label: '租金（每月固定）', val: rentTotal, color: RENT_COLOR }]
+            .concat(state.categories.map(c => ({ label: c.name, val: catSums[c.id] || 0, color: c.color })))
+            .concat([{ label: '固定訂閱及通訊', val: fixedTotal, color: '#A855F7' }]);
         } else {
           const pSums = {};
           Object.keys(PAY_COLORS).forEach(p => pSums[p] = 0);
@@ -843,34 +876,47 @@
         }).join('') + `</div>`;
       } else if (state.activeTab === 'sankey') {
         const inc = Math.max(1, state.income);
-        const out = spentTotal + fixedTotal;
-        const sav = Math.max(0, state.income - out);
-        const outH = Math.max(12, Math.min(140, (out / inc) * 140));
-        const savH = Math.max(0, Math.min(140 - outH, (sav / inc) * 140));
+        const otherOut = spentTotal + fixedTotal;
+        const sav = Math.max(0, state.income - totalOut);
+        const totalH = 140;
+        const rentH = rentTotal > 0 ? Math.max(12, Math.min(totalH, (rentTotal / inc) * totalH)) : 0;
+        const otherH = otherOut > 0 ? Math.max(12, Math.min(totalH - rentH, (otherOut / inc) * totalH)) : 0;
+        const savH = Math.max(0, totalH - rentH - otherH);
+        const yRentEnd = 25 + rentH;
+        const yOtherEnd = yRentEnd + otherH;
         container.innerHTML = `
           <div class="overflow-x-auto">
-            <svg viewBox="0 0 600 190" class="w-full max-w-2xl mx-auto">
-              <rect x="20" y="25" width="24" height="140" rx="6" fill="#22D3EE" />
+            <svg viewBox="0 0 600 195" class="w-full max-w-2xl mx-auto">
+              <rect x="20" y="25" width="24" height="${totalH}" rx="6" fill="#22D3EE" />
               <text x="52" y="92" fill="#F8FAFC" font-size="12" font-weight="700">月收入</text>
               <text x="52" y="109" fill="#22D3EE" font-size="12">HK$${state.income.toFixed(0)}</text>
 
-              <path d="M44,25 C180,25 220,25 320,25 L320,${25 + outH} C220,${25 + outH} 180,${25 + outH} 44,${25 + outH} Z" fill="${remainingBudget < 0 ? 'rgba(236,72,153,0.45)' : 'rgba(168,85,247,0.45)'}" />
-              <rect x="320" y="25" width="24" height="${outH}" rx="6" fill="${remainingBudget < 0 ? '#EC4899' : '#A855F7'}" />
-              <text x="354" y="${25 + outH/2}" fill="#F8FAFC" font-size="12" font-weight="700">總支出 HK$${out.toFixed(0)}</text>
+              ${rentH > 0 ? `
+                <path d="M44,25 C180,25 220,25 320,25 L320,${yRentEnd} C220,${yRentEnd} 180,${yRentEnd} 44,${yRentEnd} Z" fill="rgba(249,115,22,0.45)" />
+                <rect x="320" y="25" width="24" height="${rentH}" rx="5" fill="${RENT_COLOR}" />
+                <text x="354" y="${25 + rentH/2 + 4}" fill="#FDBA74" font-size="12" font-weight="700">租金 HK$${rentTotal.toFixed(0)}</text>
+              ` : ''}
 
-              ${savH > 2 ? `
-                <path d="M44,${25 + outH} C180,${25 + outH} 220,${165 - savH} 320,${165 - savH} L320,165 C220,165 180,165 44,165 Z" fill="rgba(52,211,153,0.38)" />
-                <rect x="320" y="${165 - savH}" width="24" height="${savH}" rx="6" fill="#34D399" />
-                <text x="354" y="${165 - savH/2 + 4}" fill="#34D399" font-size="12" font-weight="700">結餘 HK$${sav.toFixed(0)}</text>
-              ` : `<text x="354" y="176" fill="#EC4899" font-size="11" font-weight="700">⚠ 超支 HK$${Math.abs(remainingBudget).toFixed(0)}</text>`}
+              ${otherH > 0 ? `
+                <path d="M44,${yRentEnd} C180,${yRentEnd} 220,${yRentEnd} 320,${yRentEnd} L320,${yOtherEnd} C220,${yOtherEnd} 180,${yOtherEnd} 44,${yOtherEnd} Z" fill="${remainingBudget < 0 ? 'rgba(236,72,153,0.45)' : 'rgba(168,85,247,0.45)'}" />
+                <rect x="320" y="${yRentEnd}" width="24" height="${otherH}" rx="5" fill="${remainingBudget < 0 ? '#EC4899' : '#A855F7'}" />
+                <text x="354" y="${yRentEnd + otherH/2 + 4}" fill="#F8FAFC" font-size="12" font-weight="700">其他支出(訂閱+浮動) HK$${otherOut.toFixed(0)}</text>
+              ` : ''}
+
+              ${sav > 0 && savH > 4 ? `
+                <path d="M44,${yOtherEnd} C180,${yOtherEnd} 220,${yOtherEnd} 320,${yOtherEnd} L320,${25 + totalH} C220,${25 + totalH} 180,${25 + totalH} 44,${25 + totalH} Z" fill="rgba(52,211,153,0.38)" />
+                <rect x="320" y="${yOtherEnd}" width="24" height="${savH}" rx="5" fill="#34D399" />
+                <text x="354" y="${yOtherEnd + savH/2 + 4}" fill="#34D399" font-size="12" font-weight="700">結餘 HK$${sav.toFixed(0)}</text>
+              ` : `<text x="354" y="182" fill="#EC4899" font-size="11" font-weight="700">⚠ 超支 HK$${Math.abs(remainingBudget).toFixed(0)}</text>`}
             </svg>
           </div>`;
       }
     }
 
     function render() {
-      const { fixedTotal, spentTotal, remainingBudget, safePerDay, remainingDays } = getTotals();
+      const { rentTotal, fixedTotal, spentTotal, remainingBudget, safePerDay, remainingDays } = getTotals();
       document.getElementById('incomeInput').value = state.income;
+      document.getElementById('rentInput').value = rentTotal;
       document.getElementById('heroFixed').textContent = `HK$${fixedTotal.toFixed(0)}`;
       document.getElementById('heroSpent').textContent = `HK$${spentTotal.toFixed(0)}`;
 
@@ -883,7 +929,7 @@
         heroSafe.classList.add('neon-text');
         heroSafe.style.color = '';
       }
-      document.getElementById('heroSub').textContent = `本月剩餘 ${remainingDays} 日 · 剩餘可用總額 HK$${remainingBudget.toFixed(0)}`;
+      document.getElementById('heroSub').textContent = `本月剩餘 ${remainingDays} 日 · 已預扣租金與訂閱後剩餘 HK$${remainingBudget.toFixed(0)}`;
 
       // MTR Pass
       document.getElementById('mtrLeft').textContent = state.mtrPass.remaining;
@@ -909,7 +955,7 @@
         aaBanner.classList.add('hidden');
       }
 
-      // Subscriptions (Dynamic title + Add + Delete)
+      // Subscriptions
       document.getElementById('subsTitle').textContent = `每月固定訂閱及通訊 (${state.subscriptions.length} 項)`;
       document.getElementById('subsList').innerHTML = state.subscriptions.length === 0
         ? '<div class="text-xs text-slate-400 text-center py-4">暫無固定訂閱，撳右上角「+ 新增」</div>'
