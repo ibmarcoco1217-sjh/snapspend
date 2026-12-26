@@ -461,6 +461,16 @@
       'PayMe': '#E879F9'
     };
 
+    // 統一千分位金額格式化 (例如 1,000)
+    function fmt(num, maxDecimals = 0) {
+      const n = Number(num) || 0;
+      const isInt = Math.abs(n % 1) < 0.0001;
+      return n.toLocaleString('en-US', {
+        minimumFractionDigits: isInt ? 0 : Math.min(1, maxDecimals),
+        maximumFractionDigits: maxDecimals
+      });
+    }
+
     const defaultState = () => ({
       income: 25000,
       rent: 8000,
@@ -795,7 +805,7 @@
           <div class="bg-slate-900/60 rounded-xl p-3 border border-orange-500/40">
             <div class="flex justify-between text-xs mb-1.5">
               <span class="font-semibold text-orange-200">租金（每月固定）</span>
-              <span class="font-bold text-orange-300">HK$${rentTotal.toFixed(0)} (${rPct.toFixed(0)}%)</span>
+              <span class="font-bold text-orange-300">HK$${fmt(rentTotal)} (${rPct.toFixed(0)}%)</span>
             </div>
             <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
               <div class="h-full rounded-full" style="width:${rPct}%; background:${RENT_COLOR}"></div>
@@ -809,7 +819,7 @@
             <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700/40">
               <div class="flex justify-between text-xs mb-1.5">
                 <span class="font-semibold text-slate-200">${c.name}</span>
-                <span class="font-bold" style="color:${c.color}">HK$${val.toFixed(0)} (${pct.toFixed(0)}%)</span>
+                <span class="font-bold" style="color:${c.color}">HK$${fmt(val)} (${pct.toFixed(0)}%)</span>
               </div>
               <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                 <div class="h-full rounded-full" style="width:${pct}%; background:${c.color}"></div>
@@ -821,7 +831,7 @@
           <div class="bg-slate-900/60 rounded-xl p-3 border border-purple-500/30">
             <div class="flex justify-between text-xs mb-1.5">
               <span class="font-semibold text-purple-200">固定訂閱及通訊 (${state.subscriptions.filter(s => s.active).length}項)</span>
-              <span class="font-bold text-purple-300">HK$${fixedTotal.toFixed(0)} (${fPct.toFixed(0)}%)</span>
+              <span class="font-bold text-purple-300">HK$${fmt(fixedTotal)} (${fPct.toFixed(0)}%)</span>
             </div>
             <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
               <div class="h-full rounded-full bg-purple-500" style="width:${fPct}%"></div>
@@ -842,14 +852,14 @@
           offset += dash;
           return el;
         }).join('');
-        const legend = items.map(x => `<div class="flex items-center justify-between text-xs"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${x.color}"></span>${x.label}</span><span class="font-semibold">HK$${x.val.toFixed(0)}</span></div>`).join('');
+        const legend = items.map(x => `<div class="flex items-center justify-between text-xs"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${x.color}"></span>${x.label}</span><span class="font-semibold">HK$${fmt(x.val)}</span></div>`).join('');
         container.innerHTML = `
           <div class="flex flex-col sm:flex-row items-center justify-center gap-6 py-2">
             <svg width="200" height="200" viewBox="0 0 200 200">
               <circle cx="100" cy="100" r="${r}" fill="transparent" stroke="#1e293b" stroke-width="22" />
               ${circles}
               <text x="100" y="96" text-anchor="middle" fill="#94a3b8" font-size="11">總支出(含租)</text>
-              <text x="100" y="116" text-anchor="middle" fill="${remainingBudget < 0 ? '#EC4899' : '#F8FAFC'}" font-size="16" font-weight="800">$${totalOut.toFixed(0)}</text>
+              <text x="100" y="116" text-anchor="middle" fill="${remainingBudget < 0 ? '#EC4899' : '#F8FAFC'}" font-size="16" font-weight="800">$${fmt(totalOut)}</text>
             </svg>
             <div class="w-full max-w-xs space-y-2">${legend || '<div class="text-xs text-slate-400">暫無支出</div>'}</div>
           </div>`;
@@ -870,7 +880,7 @@
         container.innerHTML = `<div class="space-y-2.5 py-1">` + items.map(x => {
           const pct = Math.max(0, Math.min(100, (x.val / maxVal) * 100));
           return `<div>
-            <div class="flex justify-between text-xs mb-1"><span>${x.label}</span><span class="font-bold" style="color:${x.color}">HK$${x.val.toFixed(0)}</span></div>
+            <div class="flex justify-between text-xs mb-1"><span>${x.label}</span><span class="font-bold" style="color:${x.color}">HK$${fmt(x.val)}</span></div>
             <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${x.color}"></div></div>
           </div>`;
         }).join('') + `</div>`;
@@ -889,25 +899,25 @@
             <svg viewBox="0 0 600 195" class="w-full max-w-2xl mx-auto">
               <rect x="20" y="25" width="24" height="${totalH}" rx="6" fill="#22D3EE" />
               <text x="52" y="92" fill="#F8FAFC" font-size="12" font-weight="700">月收入</text>
-              <text x="52" y="109" fill="#22D3EE" font-size="12">HK$${state.income.toFixed(0)}</text>
+              <text x="52" y="109" fill="#22D3EE" font-size="12">HK$${fmt(state.income)}</text>
 
               ${rentH > 0 ? `
                 <path d="M44,25 C180,25 220,25 320,25 L320,${yRentEnd} C220,${yRentEnd} 180,${yRentEnd} 44,${yRentEnd} Z" fill="rgba(249,115,22,0.45)" />
                 <rect x="320" y="25" width="24" height="${rentH}" rx="5" fill="${RENT_COLOR}" />
-                <text x="354" y="${25 + rentH/2 + 4}" fill="#FDBA74" font-size="12" font-weight="700">租金 HK$${rentTotal.toFixed(0)}</text>
+                <text x="354" y="${25 + rentH/2 + 4}" fill="#FDBA74" font-size="12" font-weight="700">租金 HK$${fmt(rentTotal)}</text>
               ` : ''}
 
               ${otherH > 0 ? `
                 <path d="M44,${yRentEnd} C180,${yRentEnd} 220,${yRentEnd} 320,${yRentEnd} L320,${yOtherEnd} C220,${yOtherEnd} 180,${yOtherEnd} 44,${yOtherEnd} Z" fill="${remainingBudget < 0 ? 'rgba(236,72,153,0.45)' : 'rgba(168,85,247,0.45)'}" />
                 <rect x="320" y="${yRentEnd}" width="24" height="${otherH}" rx="5" fill="${remainingBudget < 0 ? '#EC4899' : '#A855F7'}" />
-                <text x="354" y="${yRentEnd + otherH/2 + 4}" fill="#F8FAFC" font-size="12" font-weight="700">其他支出(訂閱+浮動) HK$${otherOut.toFixed(0)}</text>
+                <text x="354" y="${yRentEnd + otherH/2 + 4}" fill="#F8FAFC" font-size="12" font-weight="700">其他支出(訂閱+浮動) HK$${fmt(otherOut)}</text>
               ` : ''}
 
               ${sav > 0 && savH > 4 ? `
                 <path d="M44,${yOtherEnd} C180,${yOtherEnd} 220,${yOtherEnd} 320,${yOtherEnd} L320,${25 + totalH} C220,${25 + totalH} 180,${25 + totalH} 44,${25 + totalH} Z" fill="rgba(52,211,153,0.38)" />
                 <rect x="320" y="${yOtherEnd}" width="24" height="${savH}" rx="5" fill="#34D399" />
-                <text x="354" y="${yOtherEnd + savH/2 + 4}" fill="#34D399" font-size="12" font-weight="700">結餘 HK$${sav.toFixed(0)}</text>
-              ` : `<text x="354" y="182" fill="#EC4899" font-size="11" font-weight="700">⚠ 超支 HK$${Math.abs(remainingBudget).toFixed(0)}</text>`}
+                <text x="354" y="${yOtherEnd + savH/2 + 4}" fill="#34D399" font-size="12" font-weight="700">結餘 HK$${fmt(sav)}</text>
+              ` : `<text x="354" y="182" fill="#EC4899" font-size="11" font-weight="700">⚠ 超支 HK$${fmt(Math.abs(remainingBudget))}</text>`}
             </svg>
           </div>`;
       }
@@ -917,11 +927,11 @@
       const { rentTotal, fixedTotal, spentTotal, remainingBudget, safePerDay, remainingDays } = getTotals();
       document.getElementById('incomeInput').value = state.income;
       document.getElementById('rentInput').value = rentTotal;
-      document.getElementById('heroFixed').textContent = `HK$${fixedTotal.toFixed(0)}`;
-      document.getElementById('heroSpent').textContent = `HK$${spentTotal.toFixed(0)}`;
+      document.getElementById('heroFixed').textContent = `HK$${fmt(fixedTotal)}`;
+      document.getElementById('heroSpent').textContent = `HK$${fmt(spentTotal)}`;
 
       const heroSafe = document.getElementById('heroSafe');
-      heroSafe.textContent = `HK$${Math.round(safePerDay)}`;
+      heroSafe.textContent = `HK$${fmt(Math.round(safePerDay))}`;
       if (remainingBudget < 0) {
         heroSafe.classList.remove('neon-text');
         heroSafe.style.color = '#EC4899';
@@ -929,7 +939,7 @@
         heroSafe.classList.add('neon-text');
         heroSafe.style.color = '';
       }
-      document.getElementById('heroSub').textContent = `本月剩餘 ${remainingDays} 日 · 已預扣租金與訂閱後剩餘 HK$${remainingBudget.toFixed(0)}`;
+      document.getElementById('heroSub').textContent = `本月剩餘 ${remainingDays} 日 · 已預扣租金與訂閱後剩餘 HK$${fmt(remainingBudget)}`;
 
       // MTR Pass
       document.getElementById('mtrLeft').textContent = state.mtrPass.remaining;
@@ -947,9 +957,9 @@
       if (pendingAA.length > 0) {
         const totalOwed = pendingAA.reduce((s, t) => s + (t.aaOwed - (t.aaSettled || 0)), 0);
         aaBanner.classList.remove('hidden');
-        document.getElementById('aaBannerText').textContent = `${pendingAA.length} 筆未收齊，合共 HK$${totalOwed.toFixed(1)}`;
+        document.getElementById('aaBannerText').textContent = `${pendingAA.length} 筆未收齊，合共 HK$${fmt(totalOwed, 1)}`;
         document.getElementById('aaBannerActions').innerHTML = pendingAA.map(t =>
-          `<button onclick="settleAA('${t.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-pink-500 text-white font-semibold hover:bg-pink-400 transition">已 PayMe 收回 $${t.aaOwed}</button>`
+          `<button onclick="settleAA('${t.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-pink-500 text-white font-semibold hover:bg-pink-400 transition">已 PayMe 收回 $${fmt(t.aaOwed, 1)}</button>`
         ).join('');
       } else {
         aaBanner.classList.add('hidden');
@@ -993,7 +1003,7 @@
                 </div>
               </div>
               <div class="text-sm font-bold ${t.type === 'reimbursement' ? 'text-emerald-300' : t.type === 'transfer' ? 'text-slate-400' : 'text-cyan-300'} ml-2 whitespace-nowrap">
-                ${t.type === 'reimbursement' ? '+' : t.type === 'transfer' ? '' : '-'}HK$${t.amount.toFixed(1)}
+                ${t.type === 'reimbursement' ? '+' : t.type === 'transfer' ? '' : '-'}HK$${fmt(t.amount, 1)}
               </div>
             </div>`;
         }).join('');
