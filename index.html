@@ -8,6 +8,9 @@
   <meta name="apple-mobile-web-app-title" content="秒記" />
   <meta name="theme-color" content="#070B19" />
   <meta name="description" content="秒記 SnapSpend - 零摩擦逐筆記帳" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>秒記 SnapSpend v1</title>
 
   <!-- Favicon (Browser tab) -->
@@ -180,17 +183,18 @@
 <body class="px-3 sm:px-6 max-w-5xl mx-auto">
 
   <!-- Header -->
-  <header class="flex items-center justify-between py-3 mb-3">
-    <div>
+  <header class="flex items-center justify-between py-3 mb-3 gap-2">
+    <div class="min-w-0">
       <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2">
-        <span class="neon-text">秒記 SnapSpend</span>
-        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border border-cyan-400/40 text-cyan-300">v1</span>
+        <span class="neon-text truncate">秒記 SnapSpend</span>
+        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border border-cyan-400/40 text-cyan-300 shrink-0">v1</span>
       </h1>
       <p class="text-xs text-slate-400">零摩擦逐筆記帳・賽博深藍黑</p>
     </div>
-    <div class="flex items-center gap-2">
-      <button onclick="exportCSV()" class="text-xs px-3 py-2 rounded-xl border border-slate-600/60 text-slate-200 hover:border-cyan-400 transition">匯出 CSV</button>
-      <button onclick="resetAllData()" class="text-xs px-3 py-2 rounded-xl border border-pink-500/40 text-pink-300 hover:bg-pink-500/10 transition">重設</button>
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button onclick="forceReloadApp()" class="text-xs px-2.5 sm:px-3 py-2 rounded-xl border border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/15 transition" title="強制重新載入最新網頁版本（保留所有記帳紀錄）">↻ 更新</button>
+      <button onclick="exportCSV()" class="text-xs px-2.5 sm:px-3 py-2 rounded-xl border border-slate-600/60 text-slate-200 hover:border-cyan-400 transition">匯出 CSV</button>
+      <button onclick="resetAllData()" class="text-xs px-2.5 sm:px-3 py-2 rounded-xl border border-pink-500/40 text-pink-300 hover:bg-pink-500/10 transition">重設</button>
     </div>
   </header>
 
@@ -541,6 +545,19 @@
       '現金': '#34D399',
       'PayMe': '#E879F9'
     };
+
+    // 強制重新載入最新網頁版本（清除快取但完整保留 localStorage 紀錄）
+    async function forceReloadApp() {
+      try {
+        if ('caches' in window) {
+          const names = await caches.keys();
+          await Promise.all(names.map(n => caches.delete(n)));
+        }
+      } catch (e) {}
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', Date.now().toString());
+      window.location.replace(url.toString());
+    }
 
     function fmt(num, maxDecimals = 0) {
       const n = Number(num) || 0;
@@ -1131,7 +1148,7 @@
         aaBanner.classList.add('hidden');
       }
 
-      // Subscriptions (with built-in calculator trigger per row)
+      // Subscriptions
       document.getElementById('subsTitle').textContent = `每月固定訂閱及通訊 (${state.subscriptions.length} 項)`;
       document.getElementById('subsList').innerHTML = state.subscriptions.length === 0
         ? '<div class="text-xs text-slate-400 text-center py-4">暫無固定訂閱，撳右上角「+ 新增」</div>'
