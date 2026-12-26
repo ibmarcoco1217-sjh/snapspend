@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="秒記" />
+  <meta name="theme-color" content="#070B19" />
+  <title>秒記 (SnapSpend) v1 — 賽博深藍黑個人化記帳</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070B19;
+      --surface: #121933;
+      --surface-2: #0C1226;
+      --border: #232E5A;
+      --text: #F8FAFC;
+      --muted: #9CA3AF;
+      --cyan: #22D3EE;
+      --purple: #A855F7;
+      --pink: #EC4899;
+      --accent-grad: linear-gradient(135deg, #22D3EE 0%, #A855F7 100%);
+      --hero-grad: linear-gradient(135deg, rgba(14, 116, 144, 0.95) 0%, rgba(91, 33, 182, 0.95) 55%, rgba(134, 25, 143, 0.92) 100%);
+      --danger-grad: linear-gradient(135deg, #9D174D 0%, #BE185D 50%, #EC4899 100%);
+      --glow: 0 12px 36px -12px rgba(34, 211, 238, 0.25);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: "Inter", "Noto Sans TC", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(236, 72, 153, 0.08), transparent 40%);
+      color: var(--text);
+      padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+
+    .card {
+      background: rgba(18, 25, 51, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.7);
+    }
+
+    .input-cyber {
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .input-cyber::placeholder { color: #6B7280; }
+    .input-cyber:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+    }
+
+    .btn-neon {
+      background: var(--accent-grad);
+      color: #061420;
+      font-weight: 800;
+      min-height: 44px;
+      transition: transform 0.12s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 6px 20px -6px rgba(34, 211, 238, 0.45);
+    }
+    .btn-neon:hover { filter: brightness(1.08); }
+    .btn-neon:active { transform: scale(0.98); }
+
+    .btn-ghost {
+      background-color: rgba(12, 18, 38, 0.8);
+      border: 1px solid var(--border);
+      color: var(--text);
+      min-height: 44px;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .btn-ghost:hover { border-color: var(--cyan); background-color: rgba(34, 211, 238, 0.08); }
+
+    .hero-card {
+      background: var(--hero-grad);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      box-shadow: var(--glow);
+    }
+    .hero-card.overspend {
+      background: var(--danger-grad);
+      border-color: rgba(236, 72, 153, 0.55);
+      box-shadow: 0 12px 36px -10px rgba(236, 72, 153, 0.4);
+    }
+
+    .tab-btn {
+      min-height: 40px;
+      border: 1px solid transparent;
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent-grad);
+      color: #061420 !important;
+      font-weight: 800;
+      box-shadow: 0 4px 16px -4px rgba(34, 211, 238, 0.4);
+    }
+    .tab-btn:not(.active) {
+      background: transparent;
+      color: #E2E8F0;
+    }
+    .tab-btn:not(.active):hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #FFFFFF;
+    }
+
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #2D3B73; border-radius: 9999px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    input[type="range"] {
+      accent-color: #22D3EE;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- 頂部置頂導航列 -->
+  <header class="sticky top-0 z-30 backdrop-blur-md safe-top" style="background: rgba(7, 11, 25, 0.88); border-bottom: 1px solid var(--border);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: var(--accent-grad); color: #061420;">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">秒記 SnapSpend</h1>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full font-bold" style="background: rgba(34,211,238,0.16); color: #22D3EE; border: 1px solid rgba(34,211,238,0.35);">v1.0</span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">Cyber Neon · 逐筆記帳 · 自動本機保存</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium" style="background: rgba(34,211,238,0.12); color: #22D3EE;">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+          LocalStorage 已啟用
+        </span>
+        <button id="exportCsvTopBtn" type="button" class="btn-ghost px-3 rounded-xl text-xs font-semibold flex items-center gap-1">
+          <span>匯出 CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+    <!-- 1. Hero KPI 區塊 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div id="heroCard" class="col-span-2 lg:col-span-1 rounded-2xl p-4 sm:p-5 hero-card flex flex-col justify-between transition-all duration-200">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-white/90">今日仲可以洗 (Safe-to-Spend)</span>
+          <span id="daysLeftBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-black/25 text-white font-bold shrink-0">餘 6 日</span>
+        </div>
+        <div class="mt-3">
+          <div id="kpiSafeToSpend" class="text-3xl font-extrabold tracking-tight text-white">HK$0</div>
+          <p id="kpiSafeNote" class="text-[11px] text-white/85 mt-1">已預扣固定訂閱、通訊費及本月支出</p>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">每月收入</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-md font-bold" style="background: rgba(34,211,238,0.14); color: #22D3EE;">IN</span>
+        </div>
+        <div class="mt-2.5">
+          <div id="kpiIncome" class="text-xl sm:text-2xl font-bold text-white">HK$25,000</div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <label for="incomeInput" class="text-[10px] text-slate-400">修改:</label>
+            <input id="incomeInput" type="number" min="0" step="500" value="25000" class="input-cyber w-24 text-xs font-semibold rounded-lg px-2 py-1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">本月總支出</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-md font-bold" style="background: rgba(236,72,153,0.16); color: #EC4899;">OUT</span>
+        </div>
+        <div class="mt-2.5">
+          <div id="kpiExpense" class="text-xl sm:text-2xl font-bold text-white">HK$0</div>
+          <p id="kpiExpenseBreakdown" class="text-[11px] text-slate-400 mt-1">固定 HK$0 · 浮動 HK$0</p>
+        </div>
+      </div>
+
+      <div class="col-span-2 lg:col-span-1 card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-400">預計結餘 / 超支</span>
+          <span id="savingsBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full">儲蓄率 0%</span>
+        </div>
+        <div class="mt-2.5">
+          <div id="kpiSavings" class="text-xl sm:text-2xl font-bold text-cyan-400">HK$0</div>
+          <p class="text-[11px] text-slate-400 mt-1">唔計內部轉帳同 AA 代墊</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 主內容兩欄佈局 -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- 左側主欄 (8/12) -->
+      <div class="xl:col-span-8 space-y-5">
+
+        <!-- 一句話秒記 + 5 個示範 Example -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div class="lg:col-span-7 card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-sm font-bold text-white flex items-center gap-1.5">⚡ 一句話秒記（逐筆記帳）</h2>
+                  <p class="text-[11px] text-slate-400 mt-0.5">優先匹配貨幣單位（$ / 蚊 / HKD），唔會誤判日期或數量</p>
+                </div>
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 cursor-pointer select-none px-3 py-2 rounded-xl" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3);">
+                  <input id="aaToggle" type="checkbox" class="rounded" />
+                  <span>AA 代墊</span>
+                </label>
+              </div>
+
+              <form id="quickEntryForm" class="space-y-2.5">
+                <input id="quickInput" type="text" placeholder="例：茶記早餐 42 蚊 八達通 / 惠康買菜 $120 信用卡" class="input-cyber w-full px-3.5 py-3 rounded-xl text-sm" />
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <select id="manualPaymentSelect" aria-label="付款方式" class="input-cyber px-3 py-2.5 rounded-xl text-xs font-semibold">
+                    <option value="auto">自動識別付款</option>
+                    <option value="信用卡">💳 信用卡</option>
+                    <option value="八達通">🐙 八達通</option>
+                    <option value="支付寶">🔵 支付寶</option>
+                    <option value="現金">💵 現金</option>
+                    <option value="PayMe">💗 PayMe</option>
+                  </select>
+                  <select id="manualCategorySelect" aria-label="用途分類" class="input-cyber px-3 py-2.5 rounded-xl text-xs font-semibold">
+                    <option value="auto">自動識別分類</option>
+                  </select>
+                  <input id="manualDateInput" type="date" aria-label="日期" class="input-cyber col-span-2 sm:col-span-1 px-3 py-2.5 rounded-xl text-xs font-semibold" />
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <div id="aaPeopleWrap" class="hidden items-center gap-1.5 rounded-xl px-3 py-2" style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35);">
+                    <span class="text-xs font-semibold text-amber-300 whitespace-nowrap">總人數</span>
+                    <input id="aaPeopleInput" type="number" min="2" max="20" value="4" class="input-cyber w-14 text-xs font-bold text-center rounded-lg py-1" />
+                  </div>
+                  <button type="submit" class="btn-neon flex-1 sm:flex-none sm:ml-auto px-6 rounded-xl text-xs whitespace-nowrap">
+                    即時解析入帳
+                  </button>
+                </div>
+              </form>
+            </div>
+            <div id="lastEntryFeedback" class="hidden mt-3 px-3.5 py-2.5 rounded-xl text-xs" style="background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.3); color: #F8FAFC;"></div>
+          </div>
+
+          <div class="lg:col-span-5 card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-xs font-bold text-white flex items-center gap-1.5">🧪 一鍵試玩 Example 數據</h3>
+                <span class="text-[10px] text-slate-400">即按即入帳</span>
+              </div>
+              <div class="space-y-2">
+                <button type="button" data-example="茶記早餐 42 蚊 八達通" class="example-btn btn-ghost w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
+                  <span class="truncate">🍜 茶記早餐 42 蚊 八達通</span>
+                  <span class="font-bold text-cyan-400 shrink-0">$42</span>
+                </button>
+                <button type="button" data-example="惠康超市買菜 120 蚊 信用卡" class="example-btn btn-ghost w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
+                  <span class="truncate">🛒 惠康超市買菜 120 蚊 信用卡</span>
+                  <span class="font-bold text-cyan-400 shrink-0">$120</span>
+                </button>
+                <button type="button" data-example="PayMe 夾錢 $60" class="example-btn btn-ghost w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
+                  <span class="truncate">💗 PayMe 夾錢 $60</span>
+                  <span class="font-bold text-cyan-400 shrink-0">$60</span>
+                </button>
+                <button type="button" data-example="同 3 個同事食飯 800 蚊 信用卡 AA" data-aa="true" data-people="4" class="example-btn btn-ghost w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
+                  <span class="truncate">👥 4人AA代墊 800 蚊 信用卡</span>
+                  <span class="font-bold text-cyan-400 shrink-0">$800</span>
+                </button>
+                <button type="button" data-example="港鐵都會票 460 蚊 八達通" class="example-btn btn-ghost w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
+                  <span class="truncate">🚇 港鐵都會票 460 蚊 八達通</span>
+                  <span class="font-bold text-cyan-400 shrink-0">$460</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AA 待收數 Banner -->
+        <section id="aaBanner" class="hidden rounded-2xl px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 fade-in" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);">
+          <div class="flex items-start sm:items-center gap-3">
+            <span class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0" style="background: rgba(245, 158, 11, 0.2);">⏳</span>
+            <div>
+              <div class="text-sm font-bold text-amber-300">待收數 (Who owes me)</div>
+              <p class="text-xs text-amber-100/90 mt-0.5">
+                尚有 <strong id="aaPendingAmount" class="text-amber-300">HK$0</strong> 同事未夾錢（<span id="aaPendingCount">0</span> 筆代墊，唔計入本月消費）
+              </p>
+            </div>
+          </div>
+          <button id="settleAABtn" type="button" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold shadow-lg transition shrink-0">
+            同事已 PayMe 返錢
+          </button>
+        </section>
+
+        <!-- 4 種 SVG Cash Flow 視覺化 -->
+        <section class="card rounded-2xl overflow-hidden">
+          <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3" style="border-bottom: 1px solid var(--border);">
+            <div>
+              <h2 class="text-base font-bold text-white">Cash Flow 視覺化分析</h2>
+              <p class="text-xs text-slate-400 mt-0.5">高對比純 SVG 圖表 · 即時反映所有入帳及訂閱設定</p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 p-1 rounded-xl" style="background: var(--surface-2); border: 1px solid var(--border);" role="tablist">
+              <button type="button" data-view="list" class="tab-btn active px-3 py-2 rounded-lg text-xs flex items-center justify-center gap-1.5">
+                <span>☰</span> 分層進度清單
+              </button>
+              <button type="button" data-view="donut" class="tab-btn px-3 py-2 rounded-lg text-xs flex items-center justify-center gap-1.5">
+                <span>◔</span> 圓環佔比圖
+              </button>
+              <button type="button" data-view="bar" class="tab-btn px-3 py-2 rounded-lg text-xs flex items-center justify-center gap-1.5">
+                <span>▮</span> 直方條形圖
+              </button>
+              <button type="button" data-view="sankey" class="tab-btn px-3 py-2 rounded-lg text-xs flex items-center justify-center gap-1.5">
+                <span>⇶</span> 現金流走向圖
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-6">
+            <!-- Tab 1: 分層進度清單 -->
+            <div id="view-list" class="view-panel fade-in space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                <span>可拉動下方滑桿快速調整各分類目標金額</span>
+                <span id="listTotalSummary" class="font-bold text-cyan-400">總支出 HK$0</span>
+              </div>
+              <div id="listContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Tab 2: 圓環佔比圖 -->
+            <div id="view-donut" class="view-panel hidden fade-in">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div class="md:col-span-5 flex items-center justify-center">
+                  <div class="relative w-full max-w-[260px] aspect-square">
+                    <svg id="donutSvg" viewBox="0 0 220 220" class="w-full h-full block"></svg>
+                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                      <span class="text-[11px] font-medium text-slate-400">本月總支出</span>
+                      <span id="donutCenterExpense" class="text-xl font-extrabold text-white mt-0.5">HK$0</span>
+                      <span id="donutCenterSavings" class="text-[10px] font-bold mt-1 px-2 py-0.5 rounded-full">結餘 HK$0</span>
+                    </div>
+                  </div>
+                </div>
+                <div id="donutLegend" class="md:col-span-7 space-y-1.5 max-h-[340px] overflow-y-auto thin-scroll pr-1"></div>
+              </div>
+            </div>
+
+            <!-- Tab 3: 直方條形圖 -->
+            <div id="view-bar" class="view-panel hidden fade-in space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p id="barSubtitle" class="text-xs text-slate-400">按用途分類比較（由大到小排列）</p>
+                <div class="inline-flex p-1 rounded-xl self-start" style="background: var(--surface-2); border: 1px solid var(--border);">
+                  <button id="barModeCategory" type="button" class="tab-btn active px-3 py-1.5 rounded-lg text-xs">
+                    按用途分類
+                  </button>
+                  <button id="barModePayment" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs">
+                    按付款工具 (5)
+                  </button>
+                </div>
+              </div>
+              <div class="w-full overflow-x-auto thin-scroll">
+                <svg id="barSvg" viewBox="0 0 700 320" class="w-full min-w-[520px] h-auto block"></svg>
+              </div>
+            </div>
+
+            <!-- Tab 4: 現金流走向圖 -->
+            <div id="view-sankey" class="view-panel hidden fade-in space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                <span>資金流向：每月收入 → 總支出 / 預計結餘 → 各項分類</span>
+                <span>手機版可左右滑動</span>
+              </div>
+              <div class="w-full overflow-x-auto thin-scroll rounded-xl p-2 sm:p-4" style="background: var(--surface-2); border: 1px solid var(--border);">
+                <svg id="sankeySvg" viewBox="0 0 880 420" class="w-full min-w-[640px] h-auto block"></svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 近期逐筆紀錄 -->
+        <section class="card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white">近期逐筆紀錄</h2>
+              <p class="text-[11px] text-slate-400">輕按任何一筆即可編輯；刪除 AA 原單會連動清除收數紀錄</p>
+            </div>
+            <span id="txCount" class="text-xs font-medium text-slate-400">共 0 筆</span>
+          </div>
+          <div id="txList" class="divide-y max-h-[420px] overflow-y-auto thin-scroll pr-1" style="border-color: var(--border);"></div>
+        </section>
+      </div>
+
+      <!-- 右側 / 手機下方工具面板 (4/12) -->
+      <aside class="xl:col-span-4 space-y-4">
+
+        <!-- 港鐵都會票追蹤卡 -->
+        <section class="card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5">🚇 港鐵都會票追蹤</h3>
+            <span id="mtrDaysBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full" style="background: rgba(34,211,238,0.16); color: #22D3EE;">剩 40 日</span>
+          </div>
+          <div class="flex items-end justify-between gap-2">
+            <div>
+              <span class="text-[11px] text-slate-400">剩餘程數</span>
+              <div class="text-2xl font-extrabold text-white mt-0.5">
+                <span id="mtrRidesLeft">40</span> <span class="text-sm font-medium text-slate-400">/ 40 程</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="mtrUseBtn" type="button" class="btn-neon px-3.5 rounded-xl text-xs">-1 扣一程</button>
+              <button id="mtrResetBtn" type="button" class="btn-ghost px-3 rounded-xl text-xs font-semibold">重設新票</button>
+            </div>
+          </div>
+          <div class="w-full h-2.5 rounded-full overflow-hidden mt-3" style="background: var(--surface-2);">
+            <div id="mtrProgressBar" class="h-full rounded-full transition-all duration-300" style="width:100%; background: var(--accent-grad);"></div>
+          </div>
+        </section>
+
+        <!-- 內部轉帳 -->
+        <section class="card rounded-2xl p-4 sm:p-5">
+          <h3 class="text-sm font-bold text-white flex items-center gap-1.5">⇄ 內部轉帳 / 八達通自動增值</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5 mb-3">記為內部轉帳，唔會計入本月支出或影響 Safe-to-Spend。</p>
+          <form id="transferForm" class="space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] font-semibold text-slate-400 block mb-1">由帳戶</label>
+                <select id="transferFrom" class="input-cyber w-full px-2.5 py-2.5 rounded-xl text-xs font-medium">
+                  <option value="信用卡">信用卡</option>
+                  <option value="八達通">八達通</option>
+                  <option value="支付寶">支付寶</option>
+                  <option value="現金">現金</option>
+                  <option value="PayMe">PayMe</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] font-semibold text-slate-400 block mb-1">轉入帳戶</label>
+                <select id="transferTo" class="input-cyber w-full px-2.5 py-2.5 rounded-xl text-xs font-medium">
+                  <option value="八達通" selected>八達通</option>
+                  <option value="信用卡">信用卡</option>
+                  <option value="支付寶">支付寶</option>
+                  <option value="現金">現金</option>
+                  <option value="PayMe">PayMe</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <input id="transferAmount" type="number" min="1" step="1" placeholder="金額（例：500）" class="input-cyber flex-1 px-3 py-2.5 rounded-xl text-xs" />
+              <button type="submit" class="btn-ghost px-4 rounded-xl text-xs font-bold whitespace-nowrap">記錄轉帳</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 6 項可編輯固定訂閱與通訊 -->
+        <section class="card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5">🔁 固定訂閱及通訊</h3>
+            <span id="subsTotalBadge" class="text-xs font-bold text-cyan-400">HK$0/月</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mb-3">啟用項目會喺 Safe-to-Spend 預先扣除，可直接改金額同扣數日。</p>
+          <div id="subsList" class="space-y-2"></div>
+        </section>
+
+        <!-- + 新增自訂分類 -->
+        <section class="card rounded-2xl p-4 sm:p-5">
+          <h3 class="text-sm font-bold text-white flex items-center gap-1.5 mb-2.5">＋ 新增自訂分類</h3>
+          <button id="openCustomCatModalBtn" type="button" class="btn-ghost w-full rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <span>＋ 建立新分類同自動識別關鍵字</span>
+          </button>
+        </section>
+      </aside>
+    </div>
+
+    <!-- 頁尾設定與數據管理 -->
+    <footer class="card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="text-xs text-slate-400">
+        <strong class="text-white">秒記 (SnapSpend) v1.0</strong> · 數據只儲存於你本機瀏覽器 <code class="text-cyan-400">localStorage</code>，私隱安全。
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="exportCsvBtn" type="button" class="btn-ghost px-4 rounded-xl text-xs font-bold">
+          ⬇ 匯出 CSV
+        </button>
+        <button id="resetDemoBtn" type="button" class="px-4 min-h-[44px] rounded-xl text-xs font-bold text-pink-400 hover:bg-pink-500/15 transition" style="border: 1px solid rgba(236,72,153,0.4);">
+          重設示範數據
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 編輯交易 Modal -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card rounded-2xl w-full max-w-md p-5 space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">編輯交易紀錄</h3>
+        <button id="closeEditModal" type="button" class="text-slate-400 hover:text-white p-2 rounded-lg">✕</button>
+      </div>
+      <form id="editTxForm" class="space-y-3">
+        <input id="editTxId" type="hidden" />
+        <div>
+          <label class="text-xs font-semibold text-slate-400 block mb-1">商戶 / 備註</label>
+          <input id="editTxTitle" type="text" required class="input-cyber w-full px-3 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-400 block mb-1">個人金額 (HK$)</label>
+            <input id="editTxAmount" type="number" step="0.1" min="0" required class="input-cyber w-full px-3 py-2.5 rounded-xl text-sm font-bold" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-400 block mb-1">付款方式</label>
+            <select id="editTxPayment" class="input-cyber w-full px-3 py-2.5 rounded-xl text-sm">
+              <option value="信用卡">信用卡</option>
+              <option value="八達通">八達通</option>
+              <option value="支付寶">支付寶</option>
+              <option value="現金">現金</option>
+              <option value="PayMe">PayMe</option>
+            </select>
+          </div>
+        </div>
+        <div id="editCategoryWrap">
+          <label class="text-xs font-semibold text-slate-400 block mb-1">用途分類</label>
+          <select id="editTxCategory" class="input-cyber w-full px-3 py-2.5 rounded-xl text-sm"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelEditBtn" type="button" class="btn-ghost px-4 rounded-xl text-xs font-semibold">取消</button>
+          <button type="submit" class="btn-neon px-5 rounded-xl text-xs">儲存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 新增自訂分類 Modal -->
+  <div id="customCatModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card rounded-2xl w-full max-w-md p-5 space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">＋ 新增自訂分類</h3>
+        <button id="closeCustomCatModal" type="button" class="text-slate-400 hover:text-white p-2 rounded-lg">✕</button>
+      </div>
+      <form id="customCatForm" class="space-y-3">
+        <div class="flex gap-2">
+          <div class="w-16">
+            <label class="text-xs font-semibold text-slate-400 block mb-1">Emoji</label>
+            <input id="newCatEmoji" type="text" maxlength="4" value="🩺" class="input-cyber w-full text-center px-2 py-2.5 rounded-xl text-sm" />
+          </div>
+          <div class="flex-1">
+            <label class="text-xs font-semibold text-slate-400 block mb-1">分類名稱</label>
+            <input id="newCatName" type="text" placeholder="例：醫療健康" required class="input-cyber w-full px-3 py-2.5 rounded-xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-400 block mb-1">自動匹配關鍵字（逗號分隔）</label>
+          <input id="newCatKeywords" type="text" placeholder="例：牙醫,診所,藥,醫院" class="input-cyber w-full px-3 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelCustomCatBtn" type="button" class="btn-ghost px-4 rounded-xl text-xs font-semibold">取消</button>
+          <button type="submit" class="btn-neon px-5 rounded-xl text-xs">建立分類</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 自訂確認 Modal（取代 confirm()） -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card rounded-2xl w-full max-w-sm p-5 space-y-4 fade-in">
+      <h3 class="text-sm font-bold text-white">請確認操作</h3>
+      <p id="confirmMsg" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="btn-ghost px-4 rounded-xl text-xs font-semibold">取消</button>
+        <button id="confirmOkBtn" type="button" class="px-4 min-h-[44px] rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 left-5 sm:left-auto z-50 max-w-sm card px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2 fade-in">
+    <span id="toastIcon" class="text-cyan-400 font-bold">✓</span>
+    <span id="toastMsg" class="text-white">已完成</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'snapspend_v1_cyber_hk';
+    const PAYMENT_METHODS = ['信用卡', '八達通', '支付寶', '現金', 'PayMe'];
+    const PAYMENT_COLORS = {
+      '信用卡': '#A855F7',
+      '八達通': '#FB923C',
+      '支付寶': '#22D3EE',
+      '現金': '#34D399',
+      'PayMe': '#EC4899'
+    };
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'dining', name: '餐飲', emoji: '🍜', color: '#FB923C', keywords: ['茶記', '食飯', '早餐', 'lunch', '午餐', '晚餐', '咖啡', '飲嘢', '下午茶', '餐廳', '外賣', '夾錢'] },
+      { id: 'household', name: '家庭開支（超市/日用品）', emoji: '🛒', color: '#34D399', keywords: ['惠康', '百佳', '超市', '買菜', '日用品', '家庭', '屋企', '紙巾', '萬寧', '屈臣氏'] },
+      { id: 'mtr_pass', name: '交通（港鐵都會票）', emoji: '🚇', color: '#22D3EE', keywords: ['都會票', 'city saver'] },
+      { id: 'transport', name: '交通（巴士/小巴/其他）', emoji: '🚌', color: '#60A5FA', keywords: ['巴士', '小巴', '的士', '車費', '搭車', '電車', '渡輪', '地鐵', '港鐵'] },
+      { id: 'shopping', name: '購物 / 娛樂', emoji: '🛍️', color: '#A855F7', keywords: ['戲', '衫', '鞋', '買嘢', '購物', '娛樂', '遊戲', 'game', '淘寶', '耳機'] },
+      { id: 'misc', name: '其他 / 雜項', emoji: '📦', color: '#9CA3AF', keywords: [] }
+    ];
+
+    const DEFAULT_SUBSCRIPTIONS = [
+      { id: 'sub_netflix', name: 'Netflix', group: '數碼訂閱', amount: 93, billingDay: 5, active: true },
+      { id: 'sub_yt', name: 'YouTube Premium', group: '數碼訂閱', amount: 78, billingDay: 12, active: true },
+      { id: 'sub_gemini', name: 'Google Gemini', group: '數碼訂閱', amount: 158, billingDay: 18, active: true },
+      { id: 'sub_icloud', name: 'iCloud', group: '數碼訂閱', amount: 23, billingDay: 22, active: true },
+      { id: 'sub_mobile', name: '手提電話費', group: '通訊', amount: 168, billingDay: 25, active: true },
+      { id: 'sub_broadband', name: '寬頻上網', group: '通訊', amount: 198, billingDay: 28, active: true }
+    ];
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function createDefaultState() {
+      const today = getTodayISO();
+      return {
+        income: 25000,
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        subscriptions: JSON.parse(JSON.stringify(DEFAULT_SUBSCRIPTIONS)),
+        transactions: [
+          { id: 'tx_1', type: 'expense', title: '惠康超市買日用品', amount: 165, catId: 'household', payment: '八達通', date: today },
+          { id: 'tx_2', type: 'expense', title: '茶記早餐', amount: 42, catId: 'dining', payment: '八達通', date: today },
+          { id: 'tx_3', type: 'expense', title: 'PayMe 夾下午茶', amount: 60, catId: 'dining', payment: 'PayMe', date: today },
+          { id: 'tx_4', type: 'expense', title: '港鐵都會票 (40程)', amount: 460, catId: 'mtr_pass', payment: '信用卡', date: today },
+          { id: 'tx_5', type: 'expense', title: '買藍牙耳機', amount: 520, catId: 'shopping', payment: '支付寶', date: today },
+          { id: 'tx_6', type: 'expense', title: '搭小巴返屋企', amount: 8.5, catId: 'transport', payment: '現金', date: today }
+        ],
+        mtrPass: { ridesLeft: 40, daysLeft: 40 },
+        currentView: 'list',
+        barMode: 'category'
+      };
+    }
+
+    let state = loadState();
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return createDefaultState();
+        return {
+          income: Number.isFinite(Number(p.income)) ? Math.max(0, Number(p.income)) : 25000,
+          categories: Array.isArray(p.categories) && p.categories.length ? p.categories : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+          subscriptions: Array.isArray(p.subscriptions) && p.subscriptions.length ? p.subscriptions : JSON.parse(JSON.stringify(DEFAULT_SUBSCRIPTIONS)),
+          transactions: Array.isArray(p.transactions) ? p.transactions : [],
+          mtrPass: p.mtrPass ? { ridesLeft: Math.max(0, Number(p.mtrPass.ridesLeft) || 0), daysLeft: Math.max(0, Number(p.mtrPass.daysLeft) || 0) } : { ridesLeft: 40, daysLeft: 40 },
+          currentView: ['list', 'donut', 'bar', 'sankey'].includes(p.currentView) ? p.currentView : 'list',
+          barMode: ['category', 'payment'].includes(p.barMode) ? p.barMode : 'category'
+        };
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function safeNum(v) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function fmtHKD(n) {
+      const val = safeNum(n);
+      const isInt = Math.abs(val - Math.round(val)) < 0.001;
+      return 'HK$' + val.toLocaleString('en-HK', {
+        minimumFractionDigits: isInt ? 0 : 1,
+        maximumFractionDigits: isInt ? 0 : 2
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getRemainingDaysInMonth() {
+      const now = new Date();
+      const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      return Math.max(1, last - now.getDate() + 1);
+    }
+
+    function getCategoryById(id) {
+      return state.categories.find(c => c.id === id) || state.categories.find(c => c.id === 'misc') || { id: 'misc', name: '其他 / 雜項', emoji: '📦', color: '#9CA3AF' };
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      document.getElementById('toastMsg').textContent = msg;
+      icon.textContent = isError ? '!' : '✓';
+      icon.style.color = isError ? '#EC4899' : '#22D3EE';
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function openConfirm(message, onOk) {
+      document.getElementById('confirmMsg').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    function getMetrics() {
+      const income = Math.max(0, safeNum(state.income));
+      const digitalSubs = state.subscriptions.filter(s => s.active && s.group === '數碼訂閱').reduce((s, x) => s + Math.max(0, safeNum(x.amount)), 0);
+      const telecomSubs = state.subscriptions.filter(s => s.active && s.group === '通訊').reduce((s, x) => s + Math.max(0, safeNum(x.amount)), 0);
+      const fixedTotal = digitalSubs + telecomSubs;
+      const variableTotal = state.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Math.max(0, safeNum(t.amount)), 0);
+      const totalExpense = fixedTotal + variableTotal;
+      const savings = income - totalExpense;
+      const daysLeft = getRemainingDaysInMonth();
+      const safeToSpend = savings / daysLeft;
+
+      const pendingAAItems = state.transactions.filter(t => t.type === 'expense' && t.isAA && !t.settled && safeNum(t.owed) > 0);
+      const pendingAAAmount = pendingAAItems.reduce((s, t) => s + Math.max(0, safeNum(t.owed)), 0);
+
+      const byCategory = state.categories.map(c => ({
+        id: c.id,
+        label: c.name,
+        emoji: c.emoji,
+        color: c.color,
+        editable: true,
+        amount: state.transactions.filter(t => t.type === 'expense' && t.catId === c.id).reduce((s, t) => s + Math.max(0, safeNum(t.amount)), 0)
+      }));
+      if (digitalSubs > 0) {
+        byCategory.push({ id: '__digital_subs__', label: '數碼訂閱', emoji: '🎬', color: '#EC4899', editable: false, amount: digitalSubs });
+      }
+      if (telecomSubs > 0) {
+        byCategory.push({ id: '__telecom_subs__', label: '通訊（電話 / 寬頻）', emoji: '📶', color: '#14B8A6', editable: false, amount: telecomSubs });
+      }
+
+      const byPayment = PAYMENT_METHODS.map(pm => ({
+        label: pm,
+        color: PAYMENT_COLORS[pm],
+        amount: state.transactions.filter(t => t.type === 'expense' && t.payment === pm).reduce((s, t) => s + Math.max(0, safeNum(t.amount)), 0)
+      }));
+
+      return { income, fixedTotal, variableTotal, totalExpense, savings, daysLeft, safeToSpend, pendingAAItems, pendingAAAmount, byCategory, byPayment };
+    }
+
+    function renderManualCategorySelect() {
+      const sel = document.getElementById('manualCategorySelect');
+      const cur = sel.value || 'auto';
+      sel.innerHTML = `<option value="auto">自動識別分類</option>` +
+        state.categories.map(c => `<option value="${c.id}">${c.emoji} ${escapeHtml(c.name)}</option>`).join('');
+      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    }
+
+    function renderHeroAndAA() {
+      const m = getMetrics();
+      const heroCard = document.getElementById('heroCard');
+      document.getElementById('daysLeftBadge').textContent = `餘 ${m.daysLeft} 日`;
+      document.getElementById('kpiIncome').textContent = fmtHKD(m.income);
+      document.getElementById('kpiExpense').textContent = fmtHKD(m.totalExpense);
+      document.getElementById('kpiExpenseBreakdown').textContent = `固定 ${fmtHKD(m.fixedTotal)} · 浮動 ${fmtHKD(m.variableTotal)}`;
+
+      if (m.safeToSpend < 0) {
+        heroCard.classList.add('overspend');
+        document.getElementById('kpiSafeToSpend').textContent = 'HK$0';
+        document.getElementById('kpiSafeNote').textContent = `已超支 ${fmtHKD(Math.abs(m.savings))}，建議減少非必要開支`;
+      } else {
+        heroCard.classList.remove('overspend');
+        document.getElementById('kpiSafeToSpend').textContent = fmtHKD(Math.floor(m.safeToSpend));
+        document.getElementById('kpiSafeNote').textContent = '已預扣固定訂閱、通訊費及本月支出';
+      }
+
+      const kpiSavings = document.getElementById('kpiSavings');
+      const badge = document.getElementById('savingsBadge');
+      const pct = m.income > 0 ? Math.round((m.savings / m.income) * 100) : 0;
+      kpiSavings.textContent = (m.savings < 0 ? '-' : '') + fmtHKD(Math.abs(m.savings));
+      if (m.savings >= 0) {
+        kpiSavings.style.color = '#22D3EE';
+        badge.style.background = 'rgba(34,211,238,0.14)';
+        badge.style.color = '#22D3EE';
+        badge.textContent = `儲蓄率 ${Math.max(0, Math.min(100, pct))}%`;
+      } else {
+        kpiSavings.style.color = '#EC4899';
+        badge.style.background = 'rgba(236,72,153,0.16)';
+        badge.style.color = '#EC4899';
+        badge.textContent = m.income > 0 ? `超支 ${Math.abs(pct)}%` : '已超支';
+      }
+
+      const aaBanner = document.getElementById('aaBanner');
+      if (m.pendingAAAmount > 0) {
+        aaBanner.classList.remove('hidden');
+        document.getElementById('aaPendingAmount').textContent = fmtHKD(m.pendingAAAmount);
+        document.getElementById('aaPendingCount').textContent = m.pendingAAItems.length;
+      } else {
+        aaBanner.classList.add('hidden');
+      }
+    }
+
+    function renderListView() {
+      const m = getMetrics();
+      const pctOfIncome = m.income > 0 ? Math.round((m.totalExpense / m.income) * 100) : 0;
+      document.getElementById('listTotalSummary').textContent = `總支出 ${fmtHKD(m.totalExpense)}${m.income > 0 ? `（佔收入 ${pctOfIncome}%）` : ''}`;
+      const items = [...m.byCategory].sort((a, b) => b.amount - a.amount);
+      const maxVal = Math.max(1, ...items.map(i => i.amount));
+      const sliderMax = Math.max(2000, Math.ceil(maxVal / 500) * 500 + 1000);
+
+      document.getElementById('listContainer').innerHTML = items.map(item => {
+        const share = m.totalExpense > 0 ? Math.max(0, Math.min(100, (item.amount / m.totalExpense) * 100)) : 0;
+        const barW = Math.max(0, Math.min(100, (item.amount / maxVal) * 100));
+        return `
+          <div class="p-3.5 rounded-xl space-y-2" style="background: var(--surface-2); border: 1px solid var(--border);">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0" style="background:${item.color}26">${item.emoji}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${escapeHtml(item.label)}</div>
+                  <div class="text-[10px] text-slate-400">佔總支出 ${share.toFixed(1)}%</div>
+                </div>
+              </div>
+              <div class="text-sm font-extrabold text-white shrink-0">${fmtHKD(item.amount)}</div>
+            </div>
+            <div class="w-full h-2.5 rounded-full overflow-hidden" style="background: rgba(255,255,255,0.08);">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${barW}%;background-color:${item.color};"></div>
+            </div>
+            ${item.editable ? `
+              <input type="range" min="0" max="${sliderMax}" step="50" value="${Math.round(item.amount)}" data-cat-slider="${item.id}" class="w-full h-1.5 cursor-pointer" aria-label="調整 ${escapeHtml(item.label)}" />
+            ` : `<div class="text-[10px] text-slate-500">於右側「固定訂閱及通訊」調整實數</div>`}
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-cat-slider]').forEach(slider => {
+        slider.addEventListener('change', (e) => {
+          const catId = e.target.dataset.catSlider;
+          const targetAmt = Math.max(0, safeNum(e.target.value));
+          const currentAmt = state.transactions.filter(t => t.type === 'expense' && t.catId === catId).reduce((s, t) => s + Math.max(0, safeNum(t.amount)), 0);
+          const diff = Math.round((targetAmt - currentAmt) * 100) / 100;
+          if (diff > 0) {
+            const cat = getCategoryById(catId);
+            state.transactions.unshift({
+              id: 'adj_' + Date.now(), type: 'expense', title: `${cat.name}（預算調整）`, amount: diff, catId, payment: '八達通', date: getTodayISO()
+            });
+            saveState(); renderAll();
+            showToast(`已調整「${cat.name}」 +${fmtHKD(diff)}`);
+          }
+        });
+      });
+    }
+
+    function renderDonutView() {
+      const m = getMetrics();
+      document.getElementById('donutCenterExpense').textContent = fmtHKD(m.totalExpense);
+      const centerSav = document.getElementById('donutCenterSavings');
+      centerSav.textContent = (m.savings >= 0 ? '結餘 ' : '超支 ') + fmtHKD(Math.abs(m.savings));
+      centerSav.style.background = m.savings >= 0 ? 'rgba(34,211,238,0.16)' : 'rgba(236,72,153,0.18)';
+      centerSav.style.color = m.savings >= 0 ? '#22D3EE' : '#EC4899';
+
+      const r = 80, cx = 110, cy = 110, circ = 2 * Math.PI * r;
+      let offset = 0;
+      let paths = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1E294D" stroke-width="26"></circle>`;
+      const nonZero = [...m.byCategory].filter(i => i.amount > 0).sort((a, b) => b.amount - a.amount);
+      if (m.totalExpense > 0) {
+        nonZero.forEach(item => {
+          const frac = Math.max(0, Math.min(1, item.amount / m.totalExpense));
+          const dash = Math.max(0, frac * circ);
+          paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${item.color}" stroke-width="26" stroke-dasharray="${dash} ${Math.max(0, circ - dash)}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"><title>${escapeHtml(item.label)}: ${fmtHKD(item.amount)}</title></circle>`;
+          offset += dash;
+        });
+      }
+      document.getElementById('donutSvg').innerHTML = paths;
+      document.getElementById('donutLegend').innerHTML = [...m.byCategory].sort((a, b) => b.amount - a.amount).map(item => {
+        const pct = m.totalExpense > 0 ? Math.max(0, Math.min(100, (item.amount / m.totalExpense) * 100)) : 0;
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl" style="background: var(--surface-2); border: 1px solid var(--border);">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.color}"></span>
+              <span class="text-xs font-medium text-white truncate">${item.emoji} ${escapeHtml(item.label)}</span>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="text-[11px] text-slate-400">${pct.toFixed(1)}%</span>
+              <span class="text-xs font-bold text-white w-20 text-right">${fmtHKD(item.amount)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBarView() {
+      const m = getMetrics();
+      let items = [];
+      if (state.barMode === 'category') {
+        document.getElementById('barSubtitle').textContent = '按用途分類比較（由大到小排列）';
+        items = [...m.byCategory].sort((a, b) => b.amount - a.amount);
+      } else {
+        document.getElementById('barSubtitle').textContent = '按 5 大付款工具比較（信用卡 / 八達通 / 支付寶 / 現金 / PayMe）';
+        items = [...m.byPayment].sort((a, b) => b.amount - a.amount);
+      }
+
+      const rowH = 38, padTop = 18, labelW = 165, valueW = 115;
+      const maxBarW = Math.max(100, 700 - labelW - valueW - 24);
+      const maxVal = Math.max(1, ...items.map(i => i.amount));
+      const total = items.reduce((s, i) => s + Math.max(0, i.amount), 0);
+      const height = Math.max(160, padTop * 2 + items.length * rowH);
+      const svg = document.getElementById('barSvg');
+      svg.setAttribute('viewBox', `0 0 700 ${height}`);
+
+      let out = '';
+      items.forEach((item, idx) => {
+        const y = padTop + idx * rowH;
+        const barW = Math.max(0, Math.min(maxBarW, (item.amount / maxVal) * maxBarW));
+        const pct = total > 0 ? Math.max(0, Math.min(100, (item.amount / total) * 100)).toFixed(1) : '0.0';
+        const displayLabel = item.emoji ? `${item.emoji} ${item.label}` : item.label;
+        out += `<text x="${labelW - 10}" y="${y + 18}" text-anchor="end" font-size="11.5" font-weight="600" fill="#F8FAFC">${escapeHtml(displayLabel)}</text>`;
+        out += `<rect x="${labelW}" y="${y + 4}" width="${maxBarW}" height="20" rx="6" fill="#0C1226"></rect>`;
+        if (barW > 0) out += `<rect x="${labelW}" y="${y + 4}" width="${barW}" height="20" rx="6" fill="${item.color}"></rect>`;
+        out += `<text x="${labelW + maxBarW + 12}" y="${y + 18}" font-size="12" font-weight="700" fill="#F8FAFC">${fmtHKD(item.amount)} <tspan font-weight="500" fill="#9CA3AF" font-size="11">(${pct}%)</tspan></text>`;
+      });
+      svg.innerHTML = out;
+    }
+
+    function renderSankeyView() {
+      const m = getMetrics();
+      const items = [...m.byCategory].filter(i => i.amount > 0).sort((a, b) => b.amount - a.amount);
+      const baseTotal = Math.max(m.income, m.totalExpense, 1);
+
+      const H = 310, topY = 50, nodeW = 18, x1 = 36, x2 = 320, x3 = 605;
+      const ribbon = (sx, sy, sh, tx, ty, th, color, opacity = 0.35) => {
+        const cx = (sx + tx) / 2;
+        return `<path d="M ${sx} ${sy} C ${cx} ${sy}, ${cx} ${ty}, ${tx} ${ty} L ${tx} ${ty + th} C ${cx} ${ty + th}, ${cx} ${sy + sh}, ${sx} ${sy + sh} Z" fill="${color}" opacity="${opacity}"></path>`;
+      };
+
+      const expH = Math.max(24, Math.min(H, (m.totalExpense / baseTotal) * H));
+      const savH = m.savings > 0 ? Math.max(18, Math.min(H - expH, (m.savings / baseTotal) * H)) : 0;
+      const incH = Math.max(24, expH + savH + (savH > 0 ? 16 : 0));
+
+      let out = '';
+      out += ribbon(x1 + nodeW, topY, expH, x2, topY, expH, m.savings < 0 ? '#EC4899' : '#A855F7', 0.28);
+      if (savH > 0) out += ribbon(x1 + nodeW, topY + expH + 16, savH, x2, topY + expH + 16, savH, '#22D3EE', 0.32);
+
+      const gap = 8;
+      const maxAvail = Math.max(H, items.length * 24 + gap * items.length);
+      let srcY = topY, dstY = topY - 4;
+      items.forEach(item => {
+        const frac = m.totalExpense > 0 ? Math.max(0, Math.min(1, item.amount / m.totalExpense)) : 0;
+        const sh = Math.max(3, frac * expH);
+        const dh = Math.max(18, frac * (maxAvail - gap * Math.max(0, items.length - 1)) * 0.85);
+        out += ribbon(x2 + nodeW, srcY, sh, x3, dstY, dh, item.color, 0.36);
+        out += `<rect x="${x3}" y="${dstY}" width="${nodeW}" height="${dh}" rx="4" fill="${item.color}"></rect>`;
+        out += `<text x="${x3 + nodeW + 10}" y="${dstY + dh / 2 + 4}" font-size="11.5" font-weight="600" fill="#F8FAFC">${escapeHtml(item.emoji + ' ' + item.label)} <tspan fill="#9CA3AF" font-weight="500">${fmtHKD(item.amount)}</tspan></text>`;
+        srcY += sh; dstY += dh + gap;
+      });
+
+      const svg = document.getElementById('sankeySvg');
+      svg.setAttribute('viewBox', `0 0 880 ${Math.max(420, dstY + 30)}`);
+      out += `<rect x="${x1}" y="${topY}" width="${nodeW}" height="${incH}" rx="5" fill="#22D3EE"></rect>`;
+      out += `<text x="${x1}" y="${topY - 12}" font-size="12" font-weight="700" fill="#F8FAFC">每月收入</text>`;
+      out += `<text x="${x1 + nodeW + 10}" y="${topY + 18}" font-size="13" font-weight="700" fill="#22D3EE">${fmtHKD(m.income)}</text>`;
+      out += `<rect x="${x2}" y="${topY}" width="${nodeW}" height="${expH}" rx="5" fill="#EC4899"></rect>`;
+      out += `<text x="${x2}" y="${topY - 12}" font-size="12" font-weight="700" fill="#F8FAFC">總支出 (${fmtHKD(m.totalExpense)})</text>`;
+      if (savH > 0) {
+        const sy = topY + expH + 16;
+        out += `<rect x="${x2}" y="${sy}" width="${nodeW}" height="${savH}" rx="5" fill="#22D3EE"></rect>`;
+        out += `<text x="${x2 + nodeW + 10}" y="${sy + savH / 2 + 4}" font-size="12" font-weight="700" fill="#22D3EE">預計結餘 ${fmtHKD(m.savings)}</text>`;
+      }
+      svg.innerHTML = out;
+    }
+
+    function renderTransactions() {
+      const list = document.getElementById('txList');
+      document.getElementById('txCount').textContent = `共 ${state.transactions.length} 筆`;
+      if (!state.transactions.length) {
+        list.innerHTML = `<div class="py-10 text-center text-xs text-slate-400">暫無紀錄，試下喺上面輸入一句話記帳或撳 Example 數據。</div>`;
+        return;
+      }
+      list.innerHTML = state.transactions.map(tx => {
+        const cat = getCategoryById(tx.catId);
+        let badge = '', amountHtml = '', meta = '';
+        if (tx.type === 'transfer') {
+          badge = `<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-white/10 text-slate-200">內部轉帳</span>`;
+          meta = `<span class="text-slate-300">${escapeHtml(tx.fromAccount)} → ${escapeHtml(tx.toAccount)}</span>`;
+          amountHtml = `<span class="text-sm font-bold text-slate-300">${fmtHKD(tx.amount)}</span>`;
+        } else if (tx.type === 'reimbursement') {
+          badge = `<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-fuchsia-500/20 text-fuchsia-300">收回墊支</span>`;
+          meta = `<span class="px-1.5 py-0.5 rounded text-pink-300" style="background: rgba(236,72,153,0.16);">${escapeHtml(tx.payment)}</span>`;
+          amountHtml = `<span class="text-sm font-bold text-cyan-400">+${fmtHKD(tx.amount)}</span>`;
+        } else {
+          badge = tx.isAA ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-300">${tx.settled ? 'AA 已收齊' : 'AA 待收 ' + fmtHKD(tx.owed)}</span>` : '';
+          const pmColor = PAYMENT_COLORS[tx.payment] || '#9CA3AF';
+          meta = `<span class="px-1.5 py-0.5 rounded" style="background: var(--surface-2);">${cat.emoji} ${escapeHtml(cat.name)}</span> <span class="px-1.5 py-0.5 rounded font-semibold" style="background:${pmColor}24;color:${pmColor};">${escapeHtml(tx.payment)}</span>`;
+          amountHtml = `<span class="text-sm font-bold text-white">-${fmtHKD(tx.amount)}</span>`;
+        }
+        return `
+          <div class="py-3 flex items-center justify-between gap-2 px-1.5 -mx-1.5 rounded-xl transition hover:bg-white/5" style="border-color: var(--border);">
+            <button type="button" data-edit-id="${tx.id}" class="flex-1 text-left min-w-0 min-h-[44px] cursor-pointer">
+              <div class="text-sm font-semibold text-white truncate flex flex-wrap items-center gap-1.5"><span>${escapeHtml(tx.title)}</span>${badge}</div>
+              <div class="text-[11px] text-slate-400 mt-1 flex flex-wrap items-center gap-1.5">${meta}<span>${escapeHtml(tx.date || '')}</span></div>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${amountHtml}
+              <button type="button" data-del-id="${tx.id}" title="刪除" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-pink-400 hover:bg-pink-500/15 transition">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-edit-id]').forEach(btn => btn.addEventListener('click', () => openEditModal(btn.dataset.editId)));
+      list.querySelectorAll('[data-del-id]').forEach(btn => btn.addEventListener('click', () => deleteTransaction(btn.dataset.delId)));
+    }
+
+    function renderMTRPass() {
+      const rides = Math.max(0, safeNum(state.mtrPass.ridesLeft));
+      document.getElementById('mtrRidesLeft').textContent = rides;
+      document.getElementById('mtrDaysBadge').textContent = `剩 ${Math.max(0, safeNum(state.mtrPass.daysLeft))} 日`;
+      document.getElementById('mtrProgressBar').style.width = `${Math.max(0, Math.min(100, (rides / 40) * 100))}%`;
+    }
+
+    function renderSubscriptions() {
+      const total = state.subscriptions.filter(s => s.active).reduce((s, x) => s + Math.max(0, safeNum(x.amount)), 0);
+      document.getElementById('subsTotalBadge').textContent = `${fmtHKD(total)}/月`;
+      const container = document.getElementById('subsList');
+      container.innerHTML = state.subscriptions.map(sub => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl" style="background: var(--surface-2); border: 1px solid var(--border);">
+          <label class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
+            <input type="checkbox" data-sub-toggle="${sub.id}" ${sub.active ? 'checked' : ''} class="rounded" />
+            <div class="min-w-0">
+              <div class="text-xs font-semibold ${sub.active ? 'text-white' : 'text-slate-500 line-through'} truncate">${escapeHtml(sub.name)}</div>
+              <div class="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
+                <span>每月</span>
+                <input type="number" min="1" max="31" value="${sub.billingDay}" data-sub-day="${sub.id}" class="input-cyber w-9 text-center rounded px-0.5 text-[10px]" />
+                <span>號</span>
+              </div>
+            </div>
+          </label>
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="text-[10px] text-slate-400">$</span>
+            <input type="number" min="0" step="1" value="${sub.amount}" data-sub-amt="${sub.id}" class="input-cyber w-16 text-right text-xs font-bold rounded-lg px-2 py-1" />
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-sub-toggle]').forEach(el => el.addEventListener('change', e => {
+        const t = state.subscriptions.find(s => s.id === e.target.dataset.subToggle);
+        if (t) { t.active = e.target.checked; saveState(); renderAll(); }
+      }));
+      container.querySelectorAll('[data-sub-amt]').forEach(el => el.addEventListener('input', e => {
+        const t = state.subscriptions.find(s => s.id === e.target.dataset.subAmt);
+        if (t) {
+          t.amount = Math.max(0, safeNum(e.target.value));
+          saveState();
+          renderHeroAndAA();
+          document.getElementById('subsTotalBadge').textContent = `${fmtHKD(state.subscriptions.filter(s => s.active).reduce((s, x) => s + Math.max(0, safeNum(x.amount)), 0))}/月`;
+          renderCharts();
+        }
+      }));
+      container.querySelectorAll('[data-sub-day]').forEach(el => el.addEventListener('change', e => {
+        const t = state.subscriptions.find(s => s.id === e.target.dataset.subDay);
+        if (t) { t.billingDay = Math.max(1, Math.min(31, parseInt(e.target.value, 10) || 1)); saveState(); }
+      }));
+    }
+
+    function parseAmountSmart(text) {
+      const prefix = text.match(/(?:hk\$|\$)\s*(\d+(?:\.\d{1,2})?)/i);
+      if (prefix) return parseFloat(prefix[1]);
+      const suffix = text.match(/(\d+(?:\.\d{1,2})?)\s*(?:蚊|元|hkd)/i);
+      if (suffix) return parseFloat(suffix[1]);
+      const cleaned = text.replace(/\b20\d{2}[\/\-年]\d{1,2}[\/\-月]?\d{0,2}日?\b/g, ' ');
+      const nums = cleaned.match(/\d+(?:\.\d{1,2})?/g);
+      return nums && nums.length ? parseFloat(nums[nums.length - 1]) : NaN;
+    }
+
+    function detectPayment(text, manual) {
+      if (manual && manual !== 'auto') return manual;
+      if (/payme|\bpm\b/i.test(text)) return 'PayMe';
+      if (/信用卡|card|visa|master|hsbc/i.test(text)) return '信用卡';
+      if (/支付寶|alipay/i.test(text)) return '支付寶';
+      if (/現金|cash/i.test(text)) return '現金';
+      return '八達通';
+    }
+
+    function detectCategory(text, manual) {
+      if (manual && manual !== 'auto') return manual;
+      const lower = text.toLowerCase();
+      const mtr = state.categories.find(c => c.id === 'mtr_pass');
+      if (mtr && mtr.keywords.some(k => lower.includes(k.toLowerCase()))) return mtr.id;
+      for (const cat of state.categories) {
+        if (cat.id === 'misc' || cat.id === 'mtr_pass') continue;
+        if (Array.isArray(cat.keywords) && cat.keywords.some(k => k && lower.includes(k.toLowerCase()))) return cat.id;
+      }
+      return 'misc';
+    }
+
+    function addQuickEntry(rawText, forceAA = null, forcePeople = null) {
+      const text = (rawText || '').trim();
+      if (!text) return showToast('請先輸入洗費內容同金額', true);
+      const rawAmount = parseAmountSmart(text);
+      if (!Number.isFinite(rawAmount) || rawAmount <= 0) return showToast('搵唔到有效金額（例：120 蚊 / $80）', true);
+
+      const payment = detectPayment(text, document.getElementById('manualPaymentSelect').value);
+      const cat = getCategoryById(detectCategory(text, document.getElementById('manualCategorySelect').value));
+      const dateVal = document.getElementById('manualDateInput').value || getTodayISO();
+      const isAA = forceAA !== null ? forceAA : (document.getElementById('aaToggle').checked || /\baa\b|代墊/i.test(text));
+      const people = Math.max(2, parseInt(forcePeople !== null ? forcePeople : document.getElementById('aaPeopleInput').value, 10) || 2);
+      const myShare = isAA ? Math.round((rawAmount / people) * 100) / 100 : rawAmount;
+      const owed = isAA ? Math.round((rawAmount - myShare) * 100) / 100 : 0;
+
+      state.transactions.unshift({
+        id: 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        type: 'expense', title: text, amount: myShare, catId: cat.id, payment, date: dateVal, isAA, owed, settled: false
+      });
+      saveState();
+
+      const fb = document.getElementById('lastEntryFeedback');
+      fb.classList.remove('hidden');
+      fb.innerHTML = `已入帳：<strong>${cat.emoji} ${escapeHtml(cat.name)}</strong> · <strong>${escapeHtml(payment)}</strong> · <strong>${fmtHKD(myShare)}</strong>${isAA ? `（待收 ${fmtHKD(owed)}）` : ''}`;
+      document.getElementById('quickInput').value = '';
+      renderAll();
+      showToast(`已入帳 ${fmtHKD(myShare)} 至「${cat.name}」`);
+    }
+
+    function openEditModal(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      document.getElementById('editTxId').value = tx.id;
+      document.getElementById('editTxTitle').value = tx.title;
+      document.getElementById('editTxAmount').value = tx.amount;
+      document.getElementById('editTxPayment').value = tx.payment || tx.fromAccount || '八達通';
+      const catWrap = document.getElementById('editCategoryWrap');
+      const catSel = document.getElementById('editTxCategory');
+      if (tx.type === 'expense') {
+        catWrap.classList.remove('hidden');
+        catSel.innerHTML = state.categories.map(c => `<option value="${c.id}" ${c.id === tx.catId ? 'selected' : ''}>${c.emoji} ${escapeHtml(c.name)}</option>`).join('');
+      } else {
+        catWrap.classList.add('hidden');
+      }
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function deleteTransaction(id) {
+      const idx = state.transactions.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      const tx = state.transactions[idx];
+      if (tx.type === 'expense' && tx.isAA) {
+        openConfirm(`「${tx.title}」係 AA 代墊紀錄，刪除後會一併清理相關嘅待收／已收回墊支紀錄。確定刪除？`, () => {
+          state.transactions = state.transactions.filter(t => t.id !== id && t.parentTxId !== id);
+          saveState(); renderAll(); showToast(`已刪除「${tx.title}」`);
+        });
+      } else {
+        state.transactions.splice(idx, 1);
+        saveState(); renderAll(); showToast(`已刪除「${tx.title}」`);
+      }
+    }
+
+    function exportToCSV() {
+      const header = ['日期', '類型', '商戶/備註', '分類', '付款方式', '轉入帳戶', '金額(HKD)', 'AA代墊', '待收金額'];
+      const rows = state.transactions.map(tx => {
+        const cat = tx.type === 'expense' ? getCategoryById(tx.catId).name : '';
+        return [
+          tx.date || '',
+          tx.type || '',
+          `"${String(tx.title || '').replace(/"/g, '""')}"`,
+          `"${cat}"`,
+          tx.payment || tx.fromAccount || '',
+          tx.toAccount || '',
+          tx.amount || 0,
+          tx.isAA ? '是' : '否',
+          tx.isAA && !tx.settled ? (tx.owed || 0) : 0
+        ].join(',');
+      });
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `snapspend_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV 檔案');
+    }
+
+    function updateTabButtons() {
+      document.querySelectorAll('.view-tab, [data-view]').forEach(btn => {
+        if (!btn.dataset.view) return;
+        btn.classList.toggle('active', btn.dataset.view === state.currentView);
+      });
+      document.querySelectorAll('.view-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `view-${state.currentView}`);
+      });
+    }
+
+    function updateBarModeButtons() {
+      document.getElementById('barModeCategory').classList.toggle('active', state.barMode === 'category');
+      document.getElementById('barModePayment').classList.toggle('active', state.barMode === 'payment');
+    }
+
+    function renderCharts() {
+      if (state.currentView === 'list') renderListView();
+      if (state.currentView === 'donut') renderDonutView();
+      if (state.currentView === 'bar') renderBarView();
+      if (state.currentView === 'sankey') renderSankeyView();
+    }
+
+    function renderAll() {
+      document.getElementById('incomeInput').value = state.income;
+      renderManualCategorySelect();
+      renderHeroAndAA();
+      updateTabButtons();
+      updateBarModeButtons();
+      renderCharts();
+      renderTransactions();
+      renderMTRPass();
+      renderSubscriptions();
+    }
+
+    // Event Bindings
+    document.getElementById('incomeInput').addEventListener('input', e => {
+      state.income = Math.max(0, safeNum(e.target.value));
+      saveState(); renderHeroAndAA(); renderCharts();
+    });
+
+    document.getElementById('aaToggle').addEventListener('change', e => {
+      const w = document.getElementById('aaPeopleWrap');
+      w.classList.toggle('hidden', !e.target.checked);
+      w.classList.toggle('flex', e.target.checked);
+    });
+
+    document.getElementById('quickEntryForm').addEventListener('submit', e => {
+      e.preventDefault();
+      addQuickEntry(document.getElementById('quickInput').value);
+    });
+
+    document.querySelectorAll('.example-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isAA = btn.dataset.aa === 'true';
+        const people = parseInt(btn.dataset.people || '2', 10);
+        document.getElementById('manualPaymentSelect').value = 'auto';
+        document.getElementById('manualCategorySelect').value = 'auto';
+        document.getElementById('aaToggle').checked = isAA;
+        document.getElementById('aaPeopleWrap').classList.toggle('hidden', !isAA);
+        document.getElementById('aaPeopleWrap').classList.toggle('flex', isAA);
+        if (isAA) document.getElementById('aaPeopleInput').value = people;
+        addQuickEntry(btn.dataset.example, isAA, people);
+      });
+    });
+
+    document.getElementById('settleAABtn').addEventListener('click', () => {
+      const pending = state.transactions.filter(t => t.type === 'expense' && t.isAA && !t.settled && safeNum(t.owed) > 0);
+      if (!pending.length) return;
+      let total = 0;
+      pending.forEach(p => {
+        const amt = safeNum(p.owed);
+        total += amt; p.settled = true;
+        state.transactions.unshift({
+          id: 'reimb_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          type: 'reimbursement', parentTxId: p.id, title: `收回墊支：${p.title}`, amount: amt, payment: 'PayMe', date: getTodayISO()
+        });
+      });
+      saveState(); renderAll();
+      showToast(`已透過 PayMe 收回 ${fmtHKD(total)} 代墊`);
+    });
+
+    document.querySelectorAll('[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.currentView = btn.dataset.view;
+        saveState(); updateTabButtons(); renderCharts();
+      });
+    });
+
+    document.getElementById('barModeCategory').addEventListener('click', () => {
+      state.barMode = 'category'; saveState(); updateBarModeButtons(); renderBarView();
+    });
+    document.getElementById('barModePayment').addEventListener('click', () => {
+      state.barMode = 'payment'; saveState(); updateBarModeButtons(); renderBarView();
+    });
+
+    document.getElementById('mtrUseBtn').addEventListener('click', () => {
+      if (state.mtrPass.ridesLeft <= 0) return showToast('都會票已用晒 40 程，請撳「重設新票」', true);
+      state.mtrPass.ridesLeft -= 1; saveState(); renderMTRPass();
+      showToast(`已扣 1 程，剩餘 ${state.mtrPass.ridesLeft} 程`);
+    });
+    document.getElementById('mtrResetBtn').addEventListener('click', () => {
+      state.mtrPass = { ridesLeft: 40, daysLeft: 40 }; saveState(); renderMTRPass();
+      showToast('已重設港鐵都會票（40 程 / 40 日）');
+    });
+
+    document.getElementById('transferForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const fromAccount = document.getElementById('transferFrom').value;
+      const toAccount = document.getElementById('transferTo').value;
+      const amount = safeNum(document.getElementById('transferAmount').value);
+      if (fromAccount === toAccount) return showToast('轉出同轉入帳戶唔可以一樣', true);
+      if (amount <= 0) return showToast('請輸入有效轉帳金額', true);
+      state.transactions.unshift({
+        id: 'tr_' + Date.now(), type: 'transfer', title: `${fromAccount} → ${toAccount}（自動增值/轉帳）`,
+        fromAccount, toAccount, amount, date: getTodayISO()
+      });
+      document.getElementById('transferAmount').value = '';
+      saveState(); renderAll();
+      showToast(`已記錄內部轉帳 ${fmtHKD(amount)}（唔計入消費）`);
+    });
+
+    document.getElementById('openCustomCatModalBtn').addEventListener('click', () => document.getElementById('customCatModal').classList.remove('hidden'));
+    document.getElementById('closeCustomCatModal').addEventListener('click', () => document.getElementById('customCatModal').classList.add('hidden'));
+    document.getElementById('cancelCustomCatBtn').addEventListener('click', () => document.getElementById('customCatModal').classList.add('hidden'));
+    document.getElementById('customCatForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const emoji = (document.getElementById('newCatEmoji').value || '🏷️').trim();
+      const name = (document.getElementById('newCatName').value || '').trim();
+      const kwRaw = (document.getElementById('newCatKeywords').value || '').trim();
+      if (!name) return showToast('請輸入分類名稱', true);
+      const palette = ['#22D3EE', '#F59E0B', '#A3E635', '#EC4899', '#A855F7', '#2DD4BF'];
+      state.categories.splice(Math.max(0, state.categories.length - 1), 0, {
+        id: 'cat_' + Date.now(), name, emoji, color: palette[state.categories.length % palette.length],
+        keywords: kwRaw ? kwRaw.split(/[，,]/).map(s => s.trim()).filter(Boolean) : [name]
+      });
+      document.getElementById('newCatName').value = '';
+      document.getElementById('newCatKeywords').value = '';
+      document.getElementById('customCatModal').classList.add('hidden');
+      saveState(); renderAll();
+      showToast(`已新增自訂分類「${emoji} ${name}」`);
+    });
+
+    document.getElementById('closeEditModal').addEventListener('click', () => document.getElementById('editModal').classList.add('hidden'));
+    document.getElementById('cancelEditBtn').addEventListener('click', () => document.getElementById('editModal').classList.add('hidden'));
+    document.getElementById('editTxForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const tx = state.transactions.find(t => t.id === document.getElementById('editTxId').value);
+      if (!tx) return;
+      tx.title = document.getElementById('editTxTitle').value.trim() || tx.title;
+      tx.amount = Math.max(0, safeNum(document.getElementById('editTxAmount').value));
+      if (tx.type === 'expense') {
+        tx.payment = document.getElementById('editTxPayment').value;
+        tx.catId = document.getElementById('editTxCategory').value;
+      } else if (tx.type === 'reimbursement') {
+        tx.payment = document.getElementById('editTxPayment').value;
+      }
+      saveState();
+      document.getElementById('editModal').classList.add('hidden');
+      renderAll();
+      showToast('已更新交易紀錄');
+    });
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirm();
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', exportToCSV);
+    document.getElementById('exportCsvTopBtn').addEventListener('click', exportToCSV);
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      openConfirm('確定要重設所有紀錄、自訂分類同訂閱設定返去示範數據？', () => {
+        state = createDefaultState();
+        saveState();
+        document.getElementById('lastEntryFeedback').classList.add('hidden');
+        renderAll();
+        showToast('已重設為示範數據');
+      });
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('manualDateInput').value = getTodayISO();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
