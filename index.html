@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="秒記" />
+  <meta name="theme-color" content="#070B19" />
+  <title>秒記 SnapSpend v1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #070B19;
+      --card: #121933;
+      --card-2: #172042;
+      --border: rgba(99, 102, 241, 0.25);
+      --accent: #22D3EE;
+      --accent-2: #A855F7;
+      --danger: #EC4899;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at top right, rgba(168,85,247,0.16), transparent 40%),
+                  radial-gradient(circle at bottom left, rgba(34,211,238,0.12), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans TC", sans-serif;
+      min-height: 100vh;
+      padding-bottom: max(2rem, env(safe-area-inset-bottom));
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    .glass {
+      background: rgba(18, 25, 51, 0.88);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+    .neon-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #070B19;
+      font-weight: 700;
+    }
+    .neon-text {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .tab-btn-active {
+      background: linear-gradient(135deg, rgba(34,211,238,0.22), rgba(168,85,247,0.28)) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(34,211,238,0.6) !important;
+    }
+    input, select {
+      background: #0B1024;
+      border: 1px solid rgba(148,163,184,0.28);
+      color: #F8FAFC;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 999px; }
+  </style>
+</head>
+<body class="px-3 sm:px-6 max-w-5xl mx-auto">
+
+  <!-- Header -->
+  <header class="flex items-center justify-between py-3 mb-3">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2">
+        <span class="neon-text">秒記 SnapSpend</span>
+        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border border-cyan-400/40 text-cyan-300">v1</span>
+      </h1>
+      <p class="text-xs text-slate-400">零摩擦逐筆記帳・賽博深藍黑</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="exportCSV()" class="text-xs px-3 py-2 rounded-xl border border-slate-600/60 text-slate-200 hover:border-cyan-400 transition">匯出 CSV</button>
+      <button onclick="resetAllData()" class="text-xs px-3 py-2 rounded-xl border border-pink-500/40 text-pink-300 hover:bg-pink-500/10 transition">重設</button>
+    </div>
+  </header>
+
+  <!-- Hero: Daily Safe-to-Spend -->
+  <section class="glass rounded-2xl p-4 sm:p-5 mb-4 shadow-lg">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="text-xs uppercase tracking-wider text-slate-400">今日無痛可洗預算 (Daily Safe-to-Spend)</div>
+        <div id="heroSafe" class="text-4xl sm:text-5xl font-black mt-1 neon-text">HK$0</div>
+        <div id="heroSub" class="text-xs text-slate-300 mt-1">本月剩餘天數計算中...</div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/50">
+          <div class="text-slate-400">每月收入</div>
+          <div class="flex items-center gap-1 mt-0.5">
+            <span class="text-slate-400">$</span>
+            <input id="incomeInput" type="number" min="0" step="500" onchange="updateIncome(this.value)" class="w-20 text-sm font-bold rounded px-1 py-0.5 bg-transparent border-b border-slate-600 focus:border-cyan-400" />
+          </div>
+        </div>
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/50">
+          <div class="text-slate-400">固定訂閱預扣</div>
+          <div id="heroFixed" class="text-sm font-bold text-purple-300 mt-0.5">HK$0</div>
+        </div>
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/50 col-span-2 sm:col-span-1">
+          <div class="text-slate-400">本月浮動支出</div>
+          <div id="heroSpent" class="text-sm font-bold text-cyan-300 mt-0.5">HK$0</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AA Pending Banner -->
+  <div id="aaBanner" class="hidden glass rounded-2xl p-3.5 mb-4 border-pink-500/40 bg-pink-500/10">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="text-sm">
+        <span class="font-bold text-pink-300">待收 AA 墊支：</span>
+        <span id="aaBannerText" class="text-slate-100"></span>
+      </div>
+      <div id="aaBannerActions" class="flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Main Grid: Capture + Tools -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+    <!-- Left 2 cols: One-sentence Capture -->
+    <div class="lg:col-span-2 glass rounded-2xl p-4">
+      <h2 class="text-sm font-bold text-slate-200 mb-2">一句話秒記</h2>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="quickInput" type="text" placeholder="例：茶記早餐 42 蚊 八達通 / 同 3 個同事食飯 800 信用卡 AA"
+          class="flex-1 rounded-xl px-3.5 py-3 text-sm" onkeydown="if(event.key==='Enter') handleAddEntry()" />
+        <button onclick="handleAddEntry()" class="neon-btn rounded-xl px-5 py-3 text-sm whitespace-nowrap shadow-md">入帳</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">
+        <select id="manualPayment" class="rounded-lg px-2 py-2">
+          <option value="auto">付款：自動識別</option>
+          <option value="信用卡">信用卡</option>
+          <option value="八達通">八達通</option>
+          <option value="支付寶">支付寶</option>
+          <option value="現金">現金</option>
+          <option value="PayMe">PayMe</option>
+        </select>
+        <select id="manualCategory" class="rounded-lg px-2 py-2"></select>
+        <label class="flex items-center gap-1.5 px-2 py-2 rounded-lg bg-slate-900/60 border border-slate-700/50 cursor-pointer">
+          <input id="aaCheck" type="checkbox" class="accent-cyan-400" />
+          <span>AA 代墊 (÷</span>
+          <input id="aaPeople" type="number" min="2" max="20" value="4" class="w-10 text-center rounded px-1 py-0.5 text-xs" />
+          <span>)</span>
+        </label>
+        <button onclick="openTransferModal()" class="rounded-lg px-2 py-2 border border-purple-400/40 text-purple-200 hover:bg-purple-500/10 transition">
+          ⇄ 內部轉帳
+        </button>
+      </div>
+
+      <!-- Quick Example Pills -->
+      <div class="mt-3 pt-3 border-t border-slate-700/50">
+        <div class="text-[11px] text-slate-400 mb-1.5">快速試玩 Example：</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="fillAndAdd('茶記早餐 42 蚊 八達通')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200">茶記 $42 八達通</button>
+          <button onclick="fillAndAdd('惠康買菜 120 蚊 八達通')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200">惠康 $120 八達通</button>
+          <button onclick="fillAndAdd('港鐵都會票 460 蚊 八達通')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200">都會票 $460</button>
+          <button onclick="fillAndAdd('同事夾飲品 35 蚊 PayMe')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200">飲品 $35 PayMe</button>
+          <button onclick="fillAndAdd('同 3 個同事食飯 800 蚊 信用卡', true, 4)" class="text-xs px-2.5 py-1.5 rounded-lg bg-pink-500/20 border border-pink-400/30 hover:bg-pink-500/30 text-pink-200">4 人 AA $800</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right col: MTR City Saver Card -->
+    <div class="glass rounded-2xl p-4 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-slate-200">港鐵都會票追蹤</h2>
+          <button onclick="resetMtrPass()" class="text-[11px] text-cyan-300 hover:underline">重設新票</button>
+        </div>
+        <div class="flex items-baseline justify-between my-2">
+          <div>
+            <span id="mtrLeft" class="text-3xl font-black text-cyan-300">40</span>
+            <span class="text-xs text-slate-400">/ 40 程</span>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-400">剩餘有效日</div>
+            <div id="mtrDays" class="text-sm font-bold text-purple-300">40 日</div>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-3">
+          <div id="mtrBar" class="h-full rounded-full transition-all duration-300" style="width:100%; background: linear-gradient(90deg, #22D3EE, #A855F7);"></div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="useMtrRide()" class="flex-1 neon-btn rounded-xl py-2.5 text-xs">搭一程 (-1)</button>
+        <button onclick="openCategoryModal()" class="px-3 py-2.5 rounded-xl text-xs border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/10">+ 新分類</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cash Flow Views -->
+  <section class="glass rounded-2xl p-4 mb-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+      <h2 class="text-sm font-bold text-slate-200">現金流視覺化 (Cash Flow)</h2>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button onclick="switchTab('list')" id="tab-list" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:text-white">分層清單</button>
+        <button onclick="switchTab('donut')" id="tab-donut" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:text-white">圓環圖</button>
+        <button onclick="switchTab('bar')" id="tab-bar" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:text-white">條形圖</button>
+        <button onclick="switchTab('sankey')" id="tab-sankey" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:text-white">走向圖</button>
+      </div>
+    </div>
+    <div id="barToggleRow" class="hidden mb-3 flex gap-2 text-xs">
+      <button onclick="setBarMode('category')" id="barModeCat" class="px-2.5 py-1 rounded-md border border-cyan-400/50 text-cyan-200 bg-cyan-500/10">按用途分類</button>
+      <button onclick="setBarMode('payment')" id="barModePay" class="px-2.5 py-1 rounded-md border border-slate-600 text-slate-300">按付款工具</button>
+    </div>
+    <div id="chartContainer" class="min-h-[220px]"></div>
+  </section>
+
+  <!-- Bottom Grid: Fixed Subscriptions + Recent Transactions -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <!-- Subscriptions -->
+    <div class="glass rounded-2xl p-4">
+      <h2 class="text-sm font-bold text-slate-200 mb-3">每月固定訂閱及通訊 (6 項)</h2>
+      <div id="subsList" class="space-y-2 text-xs"></div>
+    </div>
+
+    <!-- Transactions -->
+    <div class="lg:col-span-2 glass rounded-2xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold text-slate-200">近期逐筆紀錄</h2>
+        <span class="text-[11px] text-slate-400">撳任何一筆即可編輯</span>
+      </div>
+      <div id="txList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Edit Transaction Modal -->
+  <div id="editModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 w-full max-w-md border-cyan-400/40">
+      <h3 class="text-base font-bold mb-3">編輯交易紀錄</h3>
+      <input type="hidden" id="editId" />
+      <div class="space-y-2.5 text-sm">
+        <div>
+          <label class="text-xs text-slate-400">內容 / 商戶</label>
+          <input id="editNote" type="text" class="w-full rounded-lg px-3 py-2 mt-1" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-slate-400">金額 (HK$)</label>
+            <input id="editAmount" type="number" step="0.1" class="w-full rounded-lg px-3 py-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">付款方式</label>
+            <select id="editPayment" class="w-full rounded-lg px-3 py-2 mt-1">
+              <option value="信用卡">信用卡</option>
+              <option value="八達通">八達通</option>
+              <option value="支付寶">支付寶</option>
+              <option value="現金">現金</option>
+              <option value="PayMe">PayMe</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">分類</label>
+          <select id="editCategory" class="w-full rounded-lg px-3 py-2 mt-1"></select>
+        </div>
+      </div>
+      <div class="flex justify-between gap-2 mt-5">
+        <button onclick="deleteFromEditModal()" class="px-4 py-2 rounded-xl text-xs bg-pink-500/20 text-pink-300 border border-pink-500/40">刪除</button>
+        <div class="flex gap-2">
+          <button onclick="closeModal('editModal')" class="px-4 py-2 rounded-xl text-xs border border-slate-600 text-slate-300">取消</button>
+          <button onclick="saveEdit()" class="neon-btn px-4 py-2 rounded-xl text-xs">儲存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transfer Modal -->
+  <div id="transferModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 w-full max-w-sm border-purple-400/40">
+      <h3 class="text-base font-bold mb-1">內部轉帳（唔計入消費）</h3>
+      <p class="text-xs text-slate-400 mb-3">例：八達通自動增值、還卡數</p>
+      <div class="space-y-2.5 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-slate-400">轉出</label>
+            <select id="trFrom" class="w-full rounded-lg px-2 py-2 mt-1">
+              <option value="信用卡">信用卡</option>
+              <option value="銀行戶口">銀行戶口</option>
+              <option value="PayMe">PayMe</option>
+              <option value="現金">現金</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">轉入</label>
+            <select id="trTo" class="w-full rounded-lg px-2 py-2 mt-1">
+              <option value="八達通">八達通</option>
+              <option value="PayMe">PayMe</option>
+              <option value="信用卡">信用卡</option>
+              <option value="支付寶">支付寶</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">金額 (HK$)</label>
+          <input id="trAmount" type="number" value="500" class="w-full rounded-lg px-3 py-2 mt-1" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeModal('transferModal')" class="px-4 py-2 rounded-xl text-xs border border-slate-600 text-slate-300">取消</button>
+        <button onclick="saveTransfer()" class="neon-btn px-4 py-2 rounded-xl text-xs">記為轉帳</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Category Modal -->
+  <div id="catModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 w-full max-w-sm border-cyan-400/40">
+      <h3 class="text-base font-bold mb-3">新增自訂分類</h3>
+      <div class="space-y-2.5 text-sm">
+        <div>
+          <label class="text-xs text-slate-400">分類名稱</label>
+          <input id="newCatName" type="text" placeholder="例：醫療健康" class="w-full rounded-lg px-3 py-2 mt-1" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">自動識別關鍵字（逗號分隔）</label>
+          <input id="newCatKeywords" type="text" placeholder="例：醫生,牙醫,診所,藥" class="w-full rounded-lg px-3 py-2 mt-1" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">顏色</label>
+          <input id="newCatColor" type="color" value="#34D399" class="w-full h-9 rounded-lg cursor-pointer mt-1" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeModal('catModal')" class="px-4 py-2 rounded-xl text-xs border border-slate-600 text-slate-300">取消</button>
+        <button onclick="saveNewCategory()" class="neon-btn px-4 py-2 rounded-xl text-xs">新增</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'snapspend_v1_state';
+    const PAY_COLORS = {
+      '信用卡': '#38BDF8',
+      '八達通': '#F59E0B',
+      '支付寶': '#60A5FA',
+      '現金': '#34D399',
+      'PayMe': '#E879F9'
+    };
+
+    const defaultState = () => ({
+      income: 25000,
+      mtrPass: { remaining: 40, total: 40, daysLeft: 40 },
+      categories: [
+        { id: 'dining', name: '餐飲', color: '#22D3EE', keywords: ['食', '飯', '早餐', '午餐', '晚餐', '茶記', '咖啡', '飲品', '麵', '茶', '奶茶'] },
+        { id: 'household', name: '家庭開支/超市', color: '#A855F7', keywords: ['超市', '惠康', '百佳', '買菜', '日用品', '家庭', '廁紙', '阿信屋'] },
+        { id: 'mtr_pass', name: '交通(都會票)', color: '#38BDF8', keywords: ['都會票'] },
+        { id: 'transport', name: '交通(散數)', color: '#818CF8', keywords: ['車', '巴士', '小巴', '地鐵', 'mtr', '搭', '的士', '渡輪'] },
+        { id: 'shopping', name: '購物/娛樂', color: '#EC4899', keywords: ['買', '網購', '淘寶', '戲', '波鞋', '衫', '遊戲', '課金'] },
+        { id: 'misc', name: '其他/雜項', color: '#94A3B8', keywords: [] }
+      ],
+      subscriptions: [
+        { id: 'netflix', name: 'Netflix', amount: 93, active: true },
+        { id: 'yt', name: 'YouTube Premium', amount: 78, active: true },
+        { id: 'gemini', name: 'Google Gemini', amount: 158, active: true },
+        { id: 'icloud', name: 'iCloud', amount: 23, active: true },
+        { id: 'mobile', name: '手提電話費', amount: 150, active: true },
+        { id: 'broadband', name: '寬頻上網', amount: 200, active: true }
+      ],
+      transactions: [
+        { id: 't1', type: 'expense', note: '茶記早餐', amount: 42, payment: '八達通', categoryId: 'dining', date: new Date().toISOString() },
+        { id: 't2', type: 'expense', note: '惠康買餸', amount: 128, payment: '八達通', categoryId: 'household', date: new Date().toISOString() },
+        { id: 't3', type: 'expense', note: '港鐵都會票', amount: 460, payment: '八達通', categoryId: 'mtr_pass', date: new Date().toISOString() }
+      ],
+      activeTab: 'list',
+      barMode: 'category'
+    });
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getCat(id) {
+      return state.categories.find(c => c.id === id) || { id: 'misc', name: '其他/雜項', color: '#94A3B8' };
+    }
+
+    function extractAmount(text) {
+      const m1 = text.match(/(?:HK\$|\$)\s*(\d+(?:\.\d+)?)/i);
+      if (m1) return parseFloat(m1[1]);
+      const m2 = text.match(/(\d+(?:\.\d+)?)\s*(?:蚊|元|hkd)/i);
+      if (m2) return parseFloat(m2[1]);
+      const nums = text.match(/\d+(?:\.\d+)?/g);
+      return nums ? parseFloat(nums[nums.length - 1]) : NaN;
+    }
+
+    function detectPayment(text) {
+      const t = text.toLowerCase();
+      if (t.includes('payme') || t.includes('pm')) return 'PayMe';
+      if (t.includes('八達通')) return '八達通';
+      if (t.includes('支付寶') || t.includes('alipay')) return '支付寶';
+      if (t.includes('信用卡') || t.includes('卡')) return '信用卡';
+      if (t.includes('現金') || t.includes('cash')) return '現金';
+      return '八達通';
+    }
+
+    function detectCategory(text) {
+      const t = text.toLowerCase();
+      // Prioritize mtr_pass
+      if (t.includes('都會票')) return 'mtr_pass';
+      for (const c of state.categories) {
+        if (c.id === 'misc' || c.id === 'mtr_pass') continue;
+        if ((c.keywords || []).some(k => k && t.includes(k.toLowerCase()))) return c.id;
+      }
+      return 'misc';
+    }
+
+    function fillAndAdd(text, isAA = false, people = 4) {
+      document.getElementById('quickInput').value = text;
+      document.getElementById('aaCheck').checked = isAA;
+      document.getElementById('aaPeople').value = people;
+      handleAddEntry();
+    }
+
+    function handleAddEntry() {
+      const input = document.getElementById('quickInput');
+      const raw = input.value.trim();
+      if (!raw) return;
+      const amt = extractAmount(raw);
+      if (isNaN(amt) || amt <= 0) {
+        alert('搵唔到有效銀碼，請輸入例如：茶記 42 蚊 八達通');
+        return;
+      }
+      const manualPay = document.getElementById('manualPayment').value;
+      const manualCat = document.getElementById('manualCategory').value;
+      const payment = manualPay === 'auto' ? detectPayment(raw) : manualPay;
+      const categoryId = manualCat === 'auto' ? detectCategory(raw) : manualCat;
+      const isAA = document.getElementById('aaCheck').checked;
+      const people = Math.max(2, parseInt(document.getElementById('aaPeople').value, 10) || 2);
+
+      const id = 'tx_' + Date.now();
+      if (isAA) {
+        const myShare = +(amt / people).toFixed(1);
+        const owed = +(amt - myShare).toFixed(1);
+        state.transactions.unshift({
+          id, type: 'expense', note: `${raw} (AA 1/${people})`,
+          amount: myShare, totalPaid: amt, aaOwed: owed, aaSettled: 0,
+          payment, categoryId, date: new Date().toISOString()
+        });
+      } else {
+        state.transactions.unshift({
+          id, type: 'expense', note: raw,
+          amount: amt, payment, categoryId, date: new Date().toISOString()
+        });
+      }
+
+      input.value = '';
+      document.getElementById('aaCheck').checked = false;
+      saveState();
+      render();
+    }
+
+    function settleAA(txId) {
+      const tx = state.transactions.find(t => t.id === txId);
+      if (!tx) return;
+      tx.aaSettled = tx.aaOwed;
+      state.transactions.unshift({
+        id: 'reim_' + Date.now(), type: 'reimbursement',
+        note: `收回 AA 墊支：${tx.note}`, amount: tx.aaOwed,
+        payment: 'PayMe', categoryId: 'misc', relatedId: tx.id,
+        date: new Date().toISOString()
+      });
+      saveState();
+      render();
+    }
+
+    function openTransferModal() { document.getElementById('transferModal').classList.remove('hidden'); }
+    function openCategoryModal() { document.getElementById('catModal').classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function saveTransfer() {
+      const from = document.getElementById('trFrom').value;
+      const to = document.getElementById('trTo').value;
+      const amt = parseFloat(document.getElementById('trAmount').value);
+      if (isNaN(amt) || amt <= 0) return;
+      state.transactions.unshift({
+        id: 'tr_' + Date.now(), type: 'transfer',
+        note: `轉帳：${from} → ${to}`, amount: amt,
+        payment: from, categoryId: 'misc', date: new Date().toISOString()
+      });
+      closeModal('transferModal');
+      saveState();
+      render();
+    }
+
+    function saveNewCategory() {
+      const name = document.getElementById('newCatName').value.trim();
+      if (!name) return;
+      const keywords = document.getElementById('newCatKeywords').value.split(',').map(s => s.trim()).filter(Boolean);
+      const color = document.getElementById('newCatColor').value;
+      state.categories.splice(state.categories.length - 1, 0, {
+        id: 'cat_' + Date.now(), name, color, keywords
+      });
+      document.getElementById('newCatName').value = '';
+      document.getElementById('newCatKeywords').value = '';
+      closeModal('catModal');
+      saveState();
+      render();
+    }
+
+    function openEdit(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      document.getElementById('editId').value = tx.id;
+      document.getElementById('editNote').value = tx.note;
+      document.getElementById('editAmount').value = tx.amount;
+      document.getElementById('editPayment').value = PAY_COLORS[tx.payment] ? tx.payment : '八達通';
+      document.getElementById('editCategory').value = tx.categoryId;
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function saveEdit() {
+      const id = document.getElementById('editId').value;
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      const newAmt = parseFloat(document.getElementById('editAmount').value);
+      if (!isNaN(newAmt) && newAmt >= 0) tx.amount = newAmt;
+      tx.note = document.getElementById('editNote').value.trim() || tx.note;
+      tx.payment = document.getElementById('editPayment').value;
+      tx.categoryId = document.getElementById('editCategory').value;
+      closeModal('editModal');
+      saveState();
+      render();
+    }
+
+    function deleteFromEditModal() {
+      const id = document.getElementById('editId').value;
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      if (tx.aaOwed > 0 && !confirm('刪除此 AA 源頭交易會一併清理相關收回紀錄，確定繼續？')) return;
+      state.transactions = state.transactions.filter(t => t.id !== id && t.relatedId !== id);
+      closeModal('editModal');
+      saveState();
+      render();
+    }
+
+    function updateIncome(val) {
+      const num = parseFloat(val);
+      state.income = isNaN(num) || num < 0 ? 0 : num;
+      saveState();
+      render();
+    }
+
+    function toggleSub(id) {
+      const s = state.subscriptions.find(x => x.id === id);
+      if (s) { s.active = !s.active; saveState(); render(); }
+    }
+
+    function updateSubAmount(id, val) {
+      const s = state.subscriptions.find(x => x.id === id);
+      const num = parseFloat(val);
+      if (s && !isNaN(num) && num >= 0) { s.amount = num; saveState(); render(); }
+    }
+
+    function useMtrRide() {
+      if (state.mtrPass.remaining > 0) state.mtrPass.remaining--;
+      saveState();
+      render();
+    }
+
+    function resetMtrPass() {
+      state.mtrPass = { remaining: 40, total: 40, daysLeft: 40 };
+      saveState();
+      render();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+      renderCharts();
+      updateTabButtons();
+    }
+
+    function setBarMode(mode) {
+      state.barMode = mode;
+      saveState();
+      renderCharts();
+    }
+
+    function updateTabButtons() {
+      ['list', 'donut', 'bar', 'sankey'].forEach(t => {
+        const el = document.getElementById('tab-' + t);
+        if (el) el.className = 'tab-btn px-3 py-1.5 rounded-lg border text-xs transition ' +
+          (state.activeTab === t ? 'tab-btn-active' : 'border-transparent text-slate-300 hover:text-white');
+      });
+      document.getElementById('barToggleRow').classList.toggle('hidden', state.activeTab !== 'bar');
+      document.getElementById('barModeCat').className = 'px-2.5 py-1 rounded-md border ' +
+        (state.barMode === 'category' ? 'border-cyan-400/50 text-cyan-200 bg-cyan-500/10' : 'border-slate-600 text-slate-300');
+      document.getElementById('barModePay').className = 'px-2.5 py-1 rounded-md border ' +
+        (state.barMode === 'payment' ? 'border-cyan-400/50 text-cyan-200 bg-cyan-500/10' : 'border-slate-600 text-slate-300');
+    }
+
+    function getTotals() {
+      const fixedTotal = state.subscriptions.filter(s => s.active).reduce((sum, s) => sum + s.amount, 0);
+      const expenseTx = state.transactions.filter(t => t.type === 'expense');
+      const spentTotal = expenseTx.reduce((sum, t) => sum + t.amount, 0);
+      const now = new Date();
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const remainingDays = Math.max(1, daysInMonth - now.getDate() + 1);
+      const remainingBudget = state.income - fixedTotal - spentTotal;
+      const safePerDay = remainingBudget / remainingDays;
+      return { fixedTotal, spentTotal, remainingBudget, safePerDay, remainingDays, expenseTx };
+    }
+
+    function renderCharts() {
+      const container = document.getElementById('chartContainer');
+      const { fixedTotal, spentTotal, remainingBudget, expenseTx } = getTotals();
+
+      const catSums = {};
+      state.categories.forEach(c => catSums[c.id] = 0);
+      expenseTx.forEach(t => { catSums[t.categoryId] = (catSums[t.categoryId] || 0) + t.amount; });
+
+      if (state.activeTab === 'list') {
+        const totalOut = Math.max(1, spentTotal + fixedTotal);
+        let html = '<div class="space-y-2.5">';
+        state.categories.forEach(c => {
+          const val = catSums[c.id] || 0;
+          const pct = Math.max(0, Math.min(100, (val / totalOut) * 100));
+          html += `
+            <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700/40">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="font-semibold text-slate-200">${c.name}</span>
+                <span class="font-bold" style="color:${c.color}">HK$${val.toFixed(0)} (${pct.toFixed(0)}%)</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full rounded-full" style="width:${pct}%; background:${c.color}"></div>
+              </div>
+            </div>`;
+        });
+        const fPct = Math.max(0, Math.min(100, (fixedTotal / totalOut) * 100));
+        html += `
+          <div class="bg-slate-900/60 rounded-xl p-3 border border-purple-500/30">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-purple-200">固定訂閱及通訊 (6項)</span>
+              <span class="font-bold text-purple-300">HK$${fixedTotal.toFixed(0)} (${fPct.toFixed(0)}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full rounded-full bg-purple-500" style="width:${fPct}%"></div>
+            </div>
+          </div></div>`;
+        container.innerHTML = html;
+      } else if (state.activeTab === 'donut') {
+        const items = state.categories.map(c => ({ label: c.name, val: catSums[c.id] || 0, color: c.color }))
+          .concat([{ label: '固定訂閱', val: fixedTotal, color: '#A855F7' }])
+          .filter(x => x.val > 0);
+        const total = Math.max(1, items.reduce((s, x) => s + x.val, 0));
+        const r = 70, circ = 2 * Math.PI * r;
+        let offset = 0;
+        const circles = items.map(x => {
+          const dash = (x.val / total) * circ;
+          const el = `<circle cx="100" cy="100" r="${r}" fill="transparent" stroke="${x.color}" stroke-width="22" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 100 100)" />`;
+          offset += dash;
+          return el;
+        }).join('');
+        const legend = items.map(x => `<div class="flex items-center justify-between text-xs"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${x.color}"></span>${x.label}</span><span class="font-semibold">HK$${x.val.toFixed(0)}</span></div>`).join('');
+        container.innerHTML = `
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-6 py-2">
+            <svg width="200" height="200" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="${r}" fill="transparent" stroke="#1e293b" stroke-width="22" />
+              ${circles}
+              <text x="100" y="96" text-anchor="middle" fill="#94a3b8" font-size="11">總支出</text>
+              <text x="100" y="116" text-anchor="middle" fill="${remainingBudget < 0 ? '#EC4899' : '#F8FAFC'}" font-size="16" font-weight="800">$${(spentTotal + fixedTotal).toFixed(0)}</text>
+            </svg>
+            <div class="w-full max-w-xs space-y-2">${legend || '<div class="text-xs text-slate-400">暫無支出</div>'}</div>
+          </div>`;
+      } else if (state.activeTab === 'bar') {
+        let items = [];
+        if (state.barMode === 'category') {
+          items = state.categories.map(c => ({ label: c.name, val: catSums[c.id] || 0, color: c.color }))
+            .concat([{ label: '固定訂閱', val: fixedTotal, color: '#A855F7' }]);
+        } else {
+          const pSums = {};
+          Object.keys(PAY_COLORS).forEach(p => pSums[p] = 0);
+          expenseTx.forEach(t => { pSums[t.payment] = (pSums[t.payment] || 0) + t.amount; });
+          items = Object.keys(PAY_COLORS).map(p => ({ label: p, val: pSums[p], color: PAY_COLORS[p] }));
+        }
+        items.sort((a, b) => b.val - a.val);
+        const maxVal = Math.max(1, items[0]?.val || 1);
+        container.innerHTML = `<div class="space-y-2.5 py-1">` + items.map(x => {
+          const pct = Math.max(0, Math.min(100, (x.val / maxVal) * 100));
+          return `<div>
+            <div class="flex justify-between text-xs mb-1"><span>${x.label}</span><span class="font-bold" style="color:${x.color}">HK$${x.val.toFixed(0)}</span></div>
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${x.color}"></div></div>
+          </div>`;
+        }).join('') + `</div>`;
+      } else if (state.activeTab === 'sankey') {
+        const inc = Math.max(1, state.income);
+        const out = spentTotal + fixedTotal;
+        const sav = Math.max(0, state.income - out);
+        const outH = Math.max(12, Math.min(140, (out / inc) * 140));
+        const savH = Math.max(0, Math.min(140 - outH, (sav / inc) * 140));
+        container.innerHTML = `
+          <div class="overflow-x-auto">
+            <svg viewBox="0 0 600 190" class="w-full max-w-2xl mx-auto">
+              <rect x="20" y="25" width="24" height="140" rx="6" fill="#22D3EE" />
+              <text x="52" y="92" fill="#F8FAFC" font-size="12" font-weight="700">月收入</text>
+              <text x="52" y="109" fill="#22D3EE" font-size="12">HK$${state.income.toFixed(0)}</text>
+
+              <path d="M44,25 C180,25 220,25 320,25 L320,${25 + outH} C220,${25 + outH} 180,${25 + outH} 44,${25 + outH} Z" fill="${remainingBudget < 0 ? 'rgba(236,72,153,0.45)' : 'rgba(168,85,247,0.45)'}" />
+              <rect x="320" y="25" width="24" height="${outH}" rx="6" fill="${remainingBudget < 0 ? '#EC4899' : '#A855F7'}" />
+              <text x="354" y="${25 + outH/2}" fill="#F8FAFC" font-size="12" font-weight="700">總支出 HK$${out.toFixed(0)}</text>
+
+              ${savH > 2 ? `
+                <path d="M44,${25 + outH} C180,${25 + outH} 220,${165 - savH} 320,${165 - savH} L320,165 C220,165 180,165 44,165 Z" fill="rgba(52,211,153,0.38)" />
+                <rect x="320" y="${165 - savH}" width="24" height="${savH}" rx="6" fill="#34D399" />
+                <text x="354" y="${165 - savH/2 + 4}" fill="#34D399" font-size="12" font-weight="700">結餘 HK$${sav.toFixed(0)}</text>
+              ` : `<text x="354" y="176" fill="#EC4899" font-size="11" font-weight="700">⚠ 超支 HK$${Math.abs(remainingBudget).toFixed(0)}</text>`}
+            </svg>
+          </div>`;
+      }
+    }
+
+    function render() {
+      const { fixedTotal, spentTotal, remainingBudget, safePerDay, remainingDays } = getTotals();
+      document.getElementById('incomeInput').value = state.income;
+      document.getElementById('heroFixed').textContent = `HK$${fixedTotal.toFixed(0)}`;
+      document.getElementById('heroSpent').textContent = `HK$${spentTotal.toFixed(0)}`;
+
+      const heroSafe = document.getElementById('heroSafe');
+      heroSafe.textContent = `HK$${Math.round(safePerDay)}`;
+      if (remainingBudget < 0) {
+        heroSafe.classList.remove('neon-text');
+        heroSafe.style.color = '#EC4899';
+      } else {
+        heroSafe.classList.add('neon-text');
+        heroSafe.style.color = '';
+      }
+      document.getElementById('heroSub').textContent = `本月剩餘 ${remainingDays} 日 · 剩餘可用總額 HK$${remainingBudget.toFixed(0)}`;
+
+      // MTR Pass
+      document.getElementById('mtrLeft').textContent = state.mtrPass.remaining;
+      document.getElementById('mtrDays').textContent = `${state.mtrPass.daysLeft} 日`;
+      document.getElementById('mtrBar').style.width = `${Math.max(0, Math.min(100, (state.mtrPass.remaining / state.mtrPass.total) * 100))}%`;
+
+      // Category selects
+      const catOpts = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      document.getElementById('manualCategory').innerHTML = `<option value="auto">分類：自動識別</option>` + catOpts;
+      document.getElementById('editCategory').innerHTML = catOpts;
+
+      // AA Banner
+      const pendingAA = state.transactions.filter(t => t.aaOwed > 0 && (t.aaSettled || 0) < t.aaOwed);
+      const aaBanner = document.getElementById('aaBanner');
+      if (pendingAA.length > 0) {
+        const totalOwed = pendingAA.reduce((s, t) => s + (t.aaOwed - (t.aaSettled || 0)), 0);
+        aaBanner.classList.remove('hidden');
+        document.getElementById('aaBannerText').textContent = `${pendingAA.length} 筆未收齊，合共 HK$${totalOwed.toFixed(1)}`;
+        document.getElementById('aaBannerActions').innerHTML = pendingAA.map(t =>
+          `<button onclick="settleAA('${t.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-pink-500 text-white font-semibold hover:bg-pink-400 transition">已 PayMe 收回 $${t.aaOwed}</button>`
+        ).join('');
+      } else {
+        aaBanner.classList.add('hidden');
+      }
+
+      // Subscriptions
+      document.getElementById('subsList').innerHTML = state.subscriptions.map(s => `
+        <div class="flex items-center justify-between gap-2 bg-slate-900/60 rounded-xl px-3 py-2 border border-slate-700/40">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" ${s.active ? 'checked' : ''} onchange="toggleSub('${s.id}')" class="accent-purple-400" />
+            <span class="${s.active ? 'text-slate-100' : 'text-slate-500 line-through'}">${s.name}</span>
+          </label>
+          <div class="flex items-center gap-1">
+            <span class="text-slate-400">$</span>
+            <input type="number" value="${s.amount}" onchange="updateSubAmount('${s.id}', this.value)" class="w-16 text-right rounded px-1.5 py-0.5 text-xs" />
+          </div>
+        </div>`).join('');
+
+      // Transactions
+      document.getElementById('txList').innerHTML = state.transactions.length === 0
+        ? '<div class="text-xs text-slate-400 text-center py-6">暫無紀錄</div>'
+        : state.transactions.map(t => {
+          const cat = getCat(t.categoryId);
+          const pColor = PAY_COLORS[t.payment] || '#94A3B8';
+          const badge = t.type === 'transfer'
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">轉帳</span>'
+            : t.type === 'reimbursement'
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">收回墊支</span>'
+            : `<span class="text-[10px] px-1.5 py-0.5 rounded" style="background:${cat.color}22; color:${cat.color}">${cat.name}</span>`;
+          return `
+            <div onclick="openEdit('${t.id}')" class="cursor-pointer flex items-center justify-between bg-slate-900/60 hover:bg-slate-800/80 rounded-xl px-3 py-2.5 border border-slate-700/40 transition">
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-slate-100 truncate">${t.note}</div>
+                <div class="flex items-center gap-1.5 mt-1">
+                  ${badge}
+                  <span class="text-[10px] px-1.5 py-0.5 rounded" style="background:${pColor}22; color:${pColor}">${t.payment}</span>
+                </div>
+              </div>
+              <div class="text-sm font-bold ${t.type === 'reimbursement' ? 'text-emerald-300' : t.type === 'transfer' ? 'text-slate-400' : 'text-cyan-300'} ml-2 whitespace-nowrap">
+                ${t.type === 'reimbursement' ? '+' : t.type === 'transfer' ? '' : '-'}HK$${t.amount.toFixed(1)}
+              </div>
+            </div>`;
+        }).join('');
+
+      updateTabButtons();
+      renderCharts();
+    }
+
+    function exportCSV() {
+      const rows = [['Date', 'Type', 'Note', 'Amount(HKD)', 'Payment', 'Category']];
+      state.transactions.forEach(t => {
+        rows.push([t.date, t.type, `"${(t.note || '').replace(/"/g, '""')}"`, t.amount, t.payment, getCat(t.categoryId).name]);
+      });
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'snapspend_export.csv';
+      a.click();
+    }
+
+    function resetAllData() {
+      if (!confirm('確定要重設所有紀錄至預設示範狀態嗎？')) return;
+      state = defaultState();
+      saveState();
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
