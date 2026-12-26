@@ -138,6 +138,32 @@
       color: #FFFFFF !important;
       border: 1px solid rgba(34,211,238,0.6) !important;
     }
+    .calc-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.5rem;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #67E8F9;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .calc-trigger:hover {
+      background: rgba(34, 211, 238, 0.25);
+    }
+    .calc-key {
+      height: 52px;
+      border-radius: 0.85rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s, background 0.15s;
+      user-select: none;
+    }
+    .calc-key:active { transform: scale(0.94); }
     input, select {
       background: #0B1024;
       border: 1px solid rgba(148,163,184,0.28);
@@ -178,14 +204,20 @@
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
         <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/50">
-          <div class="text-slate-400">每月收入</div>
+          <div class="flex items-center justify-between text-slate-400">
+            <span>每月收入</span>
+            <button type="button" onclick="openCalc('incomeInput', '每月收入')" class="calc-trigger w-5 h-5 text-[10px]" title="計算機">🖩</button>
+          </div>
           <div class="flex items-center gap-1 mt-0.5">
             <span class="text-slate-400">$</span>
             <input id="incomeInput" type="number" min="0" step="500" onchange="updateIncome(this.value)" class="w-16 text-sm font-bold rounded px-1 py-0.5 bg-transparent border-b border-slate-600 focus:border-cyan-400" />
           </div>
         </div>
         <div class="bg-slate-900/70 rounded-xl p-2.5 border border-orange-500/40">
-          <div class="text-orange-300">每月租金 (固定)</div>
+          <div class="flex items-center justify-between text-orange-300">
+            <span>每月租金</span>
+            <button type="button" onclick="openCalc('rentInput', '每月租金')" class="calc-trigger w-5 h-5 text-[10px]" title="計算機">🖩</button>
+          </div>
           <div class="flex items-center gap-1 mt-0.5">
             <span class="text-orange-400">$</span>
             <input id="rentInput" type="number" min="0" step="100" onchange="updateRent(this.value)" class="w-16 text-sm font-bold text-orange-300 rounded px-1 py-0.5 bg-transparent border-b border-orange-500/40 focus:border-orange-400" />
@@ -219,10 +251,11 @@
     <!-- Left 2 cols: One-sentence Capture -->
     <div class="lg:col-span-2 glass rounded-2xl p-4">
       <h2 class="text-sm font-bold text-slate-200 mb-2">一句話秒記</h2>
-      <div class="flex flex-col sm:flex-row gap-2">
-        <input id="quickInput" type="text" placeholder="例：茶記早餐 42 蚊 八達通 / 同 3 個同事食飯 800 信用卡 AA"
-          class="flex-1 rounded-xl px-3.5 py-3 text-sm" onkeydown="if(event.key==='Enter') handleAddEntry()" />
-        <button onclick="handleAddEntry()" class="neon-btn rounded-xl px-5 py-3 text-sm whitespace-nowrap shadow-md">入帳</button>
+      <div class="flex gap-2">
+        <input id="quickInput" type="text" placeholder="例：茶記早餐 42 蚊 八達通"
+          class="flex-1 min-w-0 rounded-xl px-3.5 py-3 text-sm" onkeydown="if(event.key==='Enter') handleAddEntry()" />
+        <button type="button" onclick="openCalc('quickInput', '計算金額並填入', true)" class="calc-trigger px-3 rounded-xl text-base shrink-0" title="計算機">🖩</button>
+        <button onclick="handleAddEntry()" class="neon-btn rounded-xl px-5 py-3 text-sm whitespace-nowrap shadow-md shrink-0">入帳</button>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">
         <select id="manualPayment" class="rounded-lg px-2 py-2">
@@ -326,7 +359,7 @@
   </div>
 
   <!-- Add Subscription Modal -->
-  <div id="subModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div id="subModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-40 flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 w-full max-w-sm border-purple-400/40">
       <h3 class="text-base font-bold mb-3">新增每月固定訂閱</h3>
       <div class="space-y-2.5 text-sm">
@@ -336,7 +369,10 @@
         </div>
         <div>
           <label class="text-xs text-slate-400">每月金額 (HK$)</label>
-          <input id="newSubAmount" type="number" min="0" step="1" placeholder="例：68" class="w-full rounded-lg px-3 py-2 mt-1" onkeydown="if(event.key==='Enter') saveNewSub()" />
+          <div class="flex gap-2 mt-1">
+            <input id="newSubAmount" type="number" min="0" step="1" placeholder="例：68" class="flex-1 rounded-lg px-3 py-2" onkeydown="if(event.key==='Enter') saveNewSub()" />
+            <button type="button" onclick="openCalc('newSubAmount', '新訂閱金額')" class="calc-trigger px-3 text-base" title="計算機">🖩</button>
+          </div>
         </div>
       </div>
       <div class="flex justify-end gap-2 mt-4">
@@ -347,7 +383,7 @@
   </div>
 
   <!-- Edit Transaction Modal -->
-  <div id="editModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div id="editModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-40 flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 w-full max-w-md border-cyan-400/40">
       <h3 class="text-base font-bold mb-3">編輯交易紀錄</h3>
       <input type="hidden" id="editId" />
@@ -359,7 +395,10 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-xs text-slate-400">金額 (HK$)</label>
-            <input id="editAmount" type="number" step="0.1" class="w-full rounded-lg px-3 py-2 mt-1" />
+            <div class="flex gap-1.5 mt-1">
+              <input id="editAmount" type="number" step="0.1" class="w-full min-w-0 rounded-lg px-2.5 py-2" />
+              <button type="button" onclick="openCalc('editAmount', '編輯交易金額')" class="calc-trigger px-2.5 shrink-0" title="計算機">🖩</button>
+            </div>
           </div>
           <div>
             <label class="text-xs text-slate-400">付款方式</label>
@@ -388,7 +427,7 @@
   </div>
 
   <!-- Transfer Modal -->
-  <div id="transferModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div id="transferModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-40 flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 w-full max-w-sm border-purple-400/40">
       <h3 class="text-base font-bold mb-1">內部轉帳（唔計入消費）</h3>
       <p class="text-xs text-slate-400 mb-3">例：八達通自動增值、還卡數</p>
@@ -415,7 +454,10 @@
         </div>
         <div>
           <label class="text-xs text-slate-400">金額 (HK$)</label>
-          <input id="trAmount" type="number" value="500" class="w-full rounded-lg px-3 py-2 mt-1" />
+          <div class="flex gap-2 mt-1">
+            <input id="trAmount" type="number" value="500" class="flex-1 rounded-lg px-3 py-2" />
+            <button type="button" onclick="openCalc('trAmount', '轉帳金額')" class="calc-trigger px-3 text-base" title="計算機">🖩</button>
+          </div>
         </div>
       </div>
       <div class="flex justify-end gap-2 mt-4">
@@ -426,7 +468,7 @@
   </div>
 
   <!-- Add Category Modal -->
-  <div id="catModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div id="catModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-40 flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 w-full max-w-sm border-cyan-400/40">
       <h3 class="text-base font-bold mb-3">新增自訂分類</h3>
       <div class="space-y-2.5 text-sm">
@@ -450,6 +492,45 @@
     </div>
   </div>
 
+  <!-- Built-in Calculator Modal (z-50 sits above all other modals) -->
+  <div id="calcModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
+    <div class="glass rounded-2xl p-4 w-full max-w-xs border-cyan-400/50 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <span id="calcTitle" class="text-xs font-bold text-cyan-300">計算機</span>
+        <button onclick="closeModal('calcModal')" class="text-slate-400 hover:text-white text-lg leading-none px-1">×</button>
+      </div>
+      <div class="bg-[#070B19] rounded-xl p-3 border border-slate-700/60 mb-3 text-right">
+        <div id="calcExpr" class="text-xs text-slate-400 min-h-[18px] truncate"></div>
+        <div id="calcDisplay" class="text-3xl font-black text-slate-100 truncate mt-0.5">0</div>
+      </div>
+      <div class="grid grid-cols-4 gap-2">
+        <button onclick="calcAction('C')" class="calc-key bg-pink-500/20 text-pink-300 border border-pink-500/30">C</button>
+        <button onclick="calcAction('back')" class="calc-key bg-slate-800 text-slate-200">⌫</button>
+        <button onclick="calcPress('/')" class="calc-key bg-purple-500/25 text-purple-200">÷</button>
+        <button onclick="calcPress('*')" class="calc-key bg-purple-500/25 text-purple-200">×</button>
+
+        <button onclick="calcPress('7')" class="calc-key bg-slate-800/80 text-white">7</button>
+        <button onclick="calcPress('8')" class="calc-key bg-slate-800/80 text-white">8</button>
+        <button onclick="calcPress('9')" class="calc-key bg-slate-800/80 text-white">9</button>
+        <button onclick="calcPress('-')" class="calc-key bg-purple-500/25 text-purple-200">−</button>
+
+        <button onclick="calcPress('4')" class="calc-key bg-slate-800/80 text-white">4</button>
+        <button onclick="calcPress('5')" class="calc-key bg-slate-800/80 text-white">5</button>
+        <button onclick="calcPress('6')" class="calc-key bg-slate-800/80 text-white">6</button>
+        <button onclick="calcPress('+')" class="calc-key bg-purple-500/25 text-purple-200">+</button>
+
+        <button onclick="calcPress('1')" class="calc-key bg-slate-800/80 text-white">1</button>
+        <button onclick="calcPress('2')" class="calc-key bg-slate-800/80 text-white">2</button>
+        <button onclick="calcPress('3')" class="calc-key bg-slate-800/80 text-white">3</button>
+        <button onclick="calcAction('=')" class="calc-key bg-cyan-500/25 text-cyan-200 border border-cyan-400/40">=</button>
+
+        <button onclick="calcPress('0')" class="calc-key col-span-2 bg-slate-800/80 text-white">0</button>
+        <button onclick="calcPress('.')" class="calc-key bg-slate-800/80 text-white">.</button>
+        <button onclick="calcApply()" class="calc-key neon-btn text-sm">填入</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'snapspend_v1_state';
     const RENT_COLOR = '#F97316';
@@ -461,7 +542,6 @@
       'PayMe': '#E879F9'
     };
 
-    // 統一千分位金額格式化 (例如 1,000)
     function fmt(num, maxDecimals = 0) {
       const n = Number(num) || 0;
       const isInt = Math.abs(n % 1) < 0.0001;
@@ -501,6 +581,92 @@
     });
 
     let state = loadState();
+
+    // --- Built-in Calculator State ---
+    let calcTargetId = null;
+    let calcIsQuickInput = false;
+    let calcSubId = null;
+    let calcExpr = '';
+
+    function openCalc(targetId, label = '計算機', isQuick = false, subId = null) {
+      calcTargetId = targetId;
+      calcIsQuickInput = isQuick;
+      calcSubId = subId;
+      document.getElementById('calcTitle').textContent = label;
+      let initial = '';
+      if (subId) {
+        const s = state.subscriptions.find(x => x.id === subId);
+        if (s && s.amount > 0) initial = String(s.amount);
+      } else if (targetId && !isQuick) {
+        const el = document.getElementById(targetId);
+        if (el && el.value && Number(el.value) > 0) initial = String(el.value);
+      }
+      calcExpr = initial;
+      updateCalcDisplay();
+      document.getElementById('calcModal').classList.remove('hidden');
+    }
+
+    function evalSafe(expr) {
+      const cleaned = expr.replace(/[^0-9+\-*/.]/g, '');
+      if (!cleaned) return 0;
+      const trimmed = cleaned.replace(/[+\-*/.]+$/, '');
+      if (!trimmed) return 0;
+      try {
+        const res = Function('"use strict"; return (' + trimmed + ')')();
+        if (typeof res !== 'number' || !isFinite(res)) return 0;
+        return Math.round(res * 100) / 100;
+      } catch {
+        return 0;
+      }
+    }
+
+    function updateCalcDisplay() {
+      const displayExpr = calcExpr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−');
+      document.getElementById('calcExpr').textContent = displayExpr;
+      const val = calcExpr ? evalSafe(calcExpr) : 0;
+      document.getElementById('calcDisplay').textContent = fmt(val, 2);
+    }
+
+    function calcPress(ch) {
+      const isOp = ['+', '-', '*', '/'].includes(ch);
+      if (isOp && (!calcExpr || ['+', '-', '*', '/'].includes(calcExpr.slice(-1)))) {
+        if (calcExpr) calcExpr = calcExpr.slice(0, -1) + ch;
+        updateCalcDisplay();
+        return;
+      }
+      calcExpr += ch;
+      updateCalcDisplay();
+    }
+
+    function calcAction(act) {
+      if (act === 'C') {
+        calcExpr = '';
+      } else if (act === 'back') {
+        calcExpr = calcExpr.slice(0, -1);
+      } else if (act === '=') {
+        if (calcExpr) calcExpr = String(evalSafe(calcExpr));
+      }
+      updateCalcDisplay();
+    }
+
+    function calcApply() {
+      const result = calcExpr ? Math.max(0, evalSafe(calcExpr)) : 0;
+      if (calcSubId) {
+        updateSubAmount(calcSubId, result);
+      } else if (calcIsQuickInput) {
+        const el = document.getElementById('quickInput');
+        const cur = el.value.trim();
+        el.value = cur ? `${cur} ${result} 蚊` : `${result} 蚊`;
+        el.focus();
+      } else if (calcTargetId) {
+        const el = document.getElementById(calcTargetId);
+        if (el) {
+          el.value = result;
+          el.dispatchEvent(new Event('change'));
+        }
+      }
+      closeModal('calcModal');
+    }
 
     function loadState() {
       try {
@@ -965,7 +1131,7 @@
         aaBanner.classList.add('hidden');
       }
 
-      // Subscriptions
+      // Subscriptions (with built-in calculator trigger per row)
       document.getElementById('subsTitle').textContent = `每月固定訂閱及通訊 (${state.subscriptions.length} 項)`;
       document.getElementById('subsList').innerHTML = state.subscriptions.length === 0
         ? '<div class="text-xs text-slate-400 text-center py-4">暫無固定訂閱，撳右上角「+ 新增」</div>'
@@ -975,9 +1141,10 @@
             <input type="checkbox" ${s.active ? 'checked' : ''} onchange="toggleSub('${s.id}')" class="accent-purple-400 shrink-0" />
             <span class="truncate ${s.active ? 'text-slate-100' : 'text-slate-500 line-through'}">${s.name}</span>
           </label>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 shrink-0">
             <span class="text-slate-400">$</span>
-            <input type="number" value="${s.amount}" onchange="updateSubAmount('${s.id}', this.value)" class="w-16 text-right rounded px-1.5 py-0.5 text-xs" />
+            <input type="number" value="${s.amount}" onchange="updateSubAmount('${s.id}', this.value)" class="w-14 text-right rounded px-1 py-0.5 text-xs" />
+            <button type="button" onclick="openCalc(null, '${s.name.replace(/'/g, '')} 金額', false, '${s.id}')" class="calc-trigger w-6 h-6 text-[11px]" title="計算機">🖩</button>
             <button onclick="deleteSub('${s.id}')" title="刪除" class="w-6 h-6 rounded-md text-slate-400 hover:text-pink-300 hover:bg-pink-500/15 transition flex items-center justify-center text-sm leading-none">×</button>
           </div>
         </div>`).join('');
